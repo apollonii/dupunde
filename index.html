@@ -1,0 +1,2527 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>dupun</title>
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+</head>
+<body>
+  <div id="root"></div>
+  <script type="text/babel">
+const { useState, useEffect, useRef, useCallback, createContext, useContext } = React;
+
+/* ── INJECT ── */
+(() => {
+  const l = document.createElement("link");
+  l.rel = "stylesheet";
+  l.href = "https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap";
+  document.head.appendChild(l);
+  const s = document.createElement("style");
+  s.textContent = `
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    :root{
+      --primary:#16a34a;--primary-l:#dcfce7;--primary-d:#15803d;
+      --bg:#f9fafb;--sur:#ffffff;--sur2:#f3f4f6;
+      --bdr:#e5e7eb;--bdr2:#d1d5db;
+      --txt:#111827;--txt2:#6b7280;--txt3:#9ca3af;
+      --blue:#2563eb;--red:#dc2626;--amber:#d97706;--purple:#7c3aed;
+      --sh-xs:0 1px 3px rgba(0,0,0,0.08),0 1px 2px rgba(0,0,0,0.04);
+      --sh:0 4px 16px rgba(0,0,0,0.07),0 1px 4px rgba(0,0,0,0.04);
+      --sh-lg:0 12px 40px rgba(0,0,0,0.1),0 4px 12px rgba(0,0,0,0.05);
+      --sh-xl:0 24px 64px rgba(0,0,0,0.14),0 8px 20px rgba(0,0,0,0.07);
+      --r:12px;--rl:18px;--rs:8px;
+      --nav-h:60px;--bottom-h:64px;
+    }
+    html,body,#root{min-height:100%;font-family:'Inter',system-ui,sans-serif;background:var(--bg);color:var(--txt);-webkit-font-smoothing:antialiased}
+    input,select,textarea,button{font-family:'Inter',system-ui,sans-serif}
+    ::-webkit-scrollbar{width:5px;height:5px}::-webkit-scrollbar-thumb{background:#d1d5db;border-radius:3px}
+    img{display:block}*{-webkit-tap-highlight-color:transparent}
+    input[type=range]{accent-color:var(--primary)}
+    @keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+    @keyframes fadeIn{from{opacity:0}to{opacity:1}}
+    @keyframes scaleIn{from{opacity:0;transform:scale(0.95)}to{opacity:1;transform:scale(1)}}
+    @keyframes marquee{0%{transform:translateX(0)}100%{transform:translateX(-50%)}}
+    @keyframes shimmer{0%{background-position:-200% 0}100%{background-position:200% 0}}
+    .skeleton{background:linear-gradient(90deg,#f3f4f6 25%,#e5e7eb 50%,#f3f4f6 75%);background-size:200% 100%;animation:shimmer 1.5s infinite}
+    .card-hover{transition:transform 0.18s ease,box-shadow 0.18s ease}
+    .card-hover:hover{transform:translateY(-2px);box-shadow:var(--sh-lg)}
+    .btn-press:active{transform:scale(0.97)}
+    input:focus,select:focus,textarea:focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 3px rgba(22,163,74,0.12)}
+    header input::placeholder{color:#6b7280!important}
+    .blur-contact{filter:blur(5px);user-select:none;pointer-events:none}
+    @media(max-width:640px){.hide-mobile{display:none!important}}
+  `;
+  document.head.appendChild(s);
+})();
+
+/* ══════════════ CONSTANTS ══════════════ */
+const CITIES = ["Stuttgart","München","Berlin","Frankfurt","Hamburg","Köln","Düsseldorf","Leipzig","Hannover","Nürnberg","Bremen","Dresden","Dortmund","Essen","Freiburg","Mannheim","Augsburg","Karlsruhe","Bonn","Mainz","Wiesbaden","Kassel","Aachen","Bielefeld","Bochum","Heidelberg","Ulm","Erfurt","Rostock","Regensburg","Ingolstadt","Saarbrücken","Koblenz","Würzburg","Braunschweig","Tübingen","Münster","Lübeck","Chemnitz","Magdeburg"];
+const JOBS_DE = ["Fassadenbau","Gartenbau","Renovierung","Elektroinstallation","Sanitär & Heizung","Trockenbau","Malerarbeiten","Dachdecker","Tiefbau","Pflasterer","Zimmerer","Metallbau","Klimatechnik","Rohbau","Fenster & Türen","Fliesen & Estrich","Gerüstbau","Abbruch","Wärmedämmung","Schreinerei"];
+const VISAS = ["Niederlassungserlaubnis (unbefristet)","Aufenthaltserlaubnis – 1 Jahr","Aufenthaltserlaubnis – 2 Jahre","Aufenthaltserlaubnis – 3 Jahre","Aufenthaltserlaubnis – 4 Jahre","Aufenthaltserlaubnis – 5 Jahre","Slowenische Aufenthaltserlaubnis","Kroatische Aufenthaltserlaubnis","Polnische Aufenthaltserlaubnis","Sonstiges EU – bitte angeben"];
+const CAR_BRANDS = ["BMW","Mercedes-Benz","Volkswagen","Audi","Porsche","Toyota","Ford","Opel","Renault","Peugeot","Seat","Skoda","Hyundai","Kia","Volvo","Tesla","Dacia","Fiat","Honda","Mazda"];
+const FUELS = ["Diesel","Benzin","Elektro","Hybrid","Gas"];
+const TRANSMISSIONS = ["Automatik","Manuell","DSG","CVT"];
+const CONDITIONS = ["Sehr gut","Gut","Befriedigend","Mit Mängeln"];
+const IMMO_TYPES = ["Wohnung zur Miete","Haus zur Miete","Wohnung zum Kauf","Haus zum Kauf","Gewerbe / Lokal","Garage / Stellplatz","WG-Zimmer","Büro"];
+
+const PH = "https://images.unsplash.com/photo-1487958449943-2429e8be8625?w=600&q=60";
+
+/* ── TIME AGO ── */
+function timeAgo(ts, lang) {
+  if(!ts) return "";
+  const sec = Math.floor((Date.now()-ts)/1000);
+  const min = Math.floor(sec/60), hr = Math.floor(min/60), day = Math.floor(hr/24);
+  if(lang==="sq") {
+    if(day>=30) return `${Math.floor(day/30)} muaj më parë`;
+    if(day>=1)  return `${day} ditë më parë`;
+    if(hr>=1)   return `${hr} orë më parë`;
+    if(min>=1)  return `${min} min më parë`;
+    return "Tani";
+  } else {
+    if(day>=30) return `vor ${Math.floor(day/30)} Monat(en)`;
+    if(day>=1)  return `vor ${day} Tag(en)`;
+    if(hr>=1)   return `vor ${hr} Std.`;
+    if(min>=1)  return `vor ${min} Min.`;
+    return "Gerade eben";
+  }
+}
+
+/* ── WORKER AVATAR SVG (no photo) ── */
+function WorkerAvatar({size=48, letter="?", color="#16a34a"}) {
+  const s = typeof size === "number" ? size : 48;
+  return (
+    <div style={{width:s,height:s,borderRadius:"50%",background:`${color}18`,border:`2px solid ${color}40`,display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0,overflow:"hidden"}}>
+      <svg width={s*0.55} height={s*0.55} viewBox="0 0 24 24" fill="none">
+        <circle cx="12" cy="8" r="4" fill={color} opacity="0.7"/>
+        <path d="M4 20c0-4.418 3.582-8 8-8s8 3.582 8 8" stroke={color} strokeWidth="2" fill="none" opacity="0.7"/>
+      </svg>
+    </div>
+  );
+}
+
+/* ── COMPANY LOGO PLACEHOLDER ── */
+function CompanyLogo({name="?", size=56, logo=null}) {
+  if(logo) return <img src={logo} style={{width:size,height:size,borderRadius:12,objectFit:"cover",border:"1.5px solid var(--bdr)",flexShrink:0}}/>;
+  const letters = (name||"?").split(" ").slice(0,2).map(w=>w[0]).join("").toUpperCase();
+  return (
+    <div style={{width:size,height:size,borderRadius:12,background:"linear-gradient(135deg,#16a34a,#15803d)",display:"flex",alignItems:"center",justifyContent:"center",fontWeight:800,fontSize:size*0.28,color:"#fff",flexShrink:0,border:"1.5px solid rgba(22,163,74,0.3)"}}>
+      {letters}
+    </div>
+  );
+}
+
+/* ── BADGE ── */
+function Badge({type}) {
+  const cfg = {
+    featured:{bg:"#fef3c7",color:"#d97706",border:"#fde68a",label:"★ Featured"},
+    new:{bg:"#dcfce7",color:"#16a34a",border:"#86efac",label:"● Neu"},
+    verified:{bg:"#dbeafe",color:"#2563eb",border:"#bfdbfe",label:"✓ Verifiziert"},
+    premium:{bg:"#f3e8ff",color:"#7c3aed",border:"#ddd6fe",label:"◆ Premium"},
+    meister:{bg:"#dcfce7",color:"#15803d",border:"#86efac",label:"★ Meister"},
+  }[type]||{bg:"#f3f4f6",color:"#6b7280",border:"#e5e7eb",label:type};
+  return <span style={{padding:"2px 8px",borderRadius:50,background:cfg.bg,border:`1px solid ${cfg.border}`,fontSize:9.5,fontWeight:700,color:cfg.color,letterSpacing:"0.03em",whiteSpace:"nowrap"}}>{cfg.label}</span>;
+}
+
+const IMG_POOLS = {
+  immo:[
+    "https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?w=800&q=75",
+    "https://images.unsplash.com/photo-1512917774080-9991f1c4c750?w=800&q=75",
+    "https://images.unsplash.com/photo-1568605114967-8130f3a36994?w=800&q=75",
+    "https://images.unsplash.com/photo-1555041469-a586c61ea9bc?w=800&q=75",
+    "https://images.unsplash.com/photo-1484154218962-a197022b5858?w=800&q=75",
+    "https://images.unsplash.com/photo-1570129477492-45c003edd2be?w=800&q=75",
+  ],
+  auto:[
+    "https://images.unsplash.com/photo-1555215695-3004980ad54e?w=800&q=75",
+    "https://images.unsplash.com/photo-1494976388531-d1058494cdd8?w=800&q=75",
+    "https://images.unsplash.com/photo-1541899481282-d53bffe3c35d?w=800&q=75",
+  ],
+  job:["https://images.unsplash.com/photo-1504307651254-35680f356dfd?w=800&q=75","https://images.unsplash.com/photo-1504917595217-d4dc5ebe6122?w=800&q=75"],
+};
+
+/* ══════════════ TRANSLATIONS ══════════════ */
+const T = {
+  sq:{
+    tagline:"Platforma Nr.1 për Shqiptarët në Gjermani",
+    sub:"Punëtorë, Firma, Patundshmëri & Auto",
+    login:"Kyçu",register:"Regjistrohu",logout:"Dil",
+    addPost:"Shto Shpallje",search:"Kërko shpallje, qytete...",
+    cat_workers:"Punëtorë",cat_firms:"Firma",cat_immo:"Patundshmëri",cat_auto:"Auto",
+    all:"Të gjitha",
+    workerPlan:"Punëtor",firmaPlan:"Firmë",
+    startNow:"Fillo Tani",plans:"Planet",monthly:"Mujor",yearly:"Vjetor (–20%)",
+    payment:"Pagesa",payMethod:"Mënyra e Pagesës",
+    payBank:"Transfer Bankar",payCard:"Kartë Debiti / Krediti",payPal:"PayPal",payRia:"Ria Money Transfer",payWU:"Western Union",
+    payNote:"Llogaria aktivizohet brenda 24 orëve.",
+    bankName:"Dupun Digital GmbH",bankIBAN:"DE89 3704 0044 0532 0130 00",bankBIC:"COBADEFFXXX",
+    tenders:"Tender / Aufträge",subcontract:"Nënkontraktorë",workers:"Punëtorë",
+    myPosts:"Shpalljet e mia",jobBoard:"Shpallje Pune",applied:"Aplikimet",saved:"Të ruajtura",
+    postWorkerReq:"Kërko Punëtorë",postSub:"Ofer Nënkontraktor",
+    workerReqLbl:"Kërkim Punëtori",subLbl:"Nënkontraktor",tenderLbl:"Tender",
+    immoList:"Shpallje",autoList:"Shpallje",
+    city:"Qyteti",category:"Kategoria",needed:"Punëtorë të nevojshëm",
+    duration:"Kohëzgjatja",budget:"Buxheti",description:"Përshkrimi",
+    requirements:"Kërkesat",start:"Data e fillimit",deadline:"Afati",
+    commissionPct:"Komisioni (%)",area:"Sipërfaqja",
+    radius:"Radius i punës",addCities:"Qytete shtesë",
+    visa:"Viza / Leja e qëndrimit",housing:"Banim",availability:"Disponueshëmria",
+    experience:"Eksperiencë",profession:"Profesioni",rate:"Pagesa (€/Std.)",
+    meister:"Meisterbetrieb",passport:"Pasaporta",uploadPassport:"Ngarko pasaportën",
+    uploadLogo:"Ngarko logo",changeLogo:"Ndrysho logon",
+    immoType:"Lloji",price:"Çmimi",rooms:"Dhoma",floor:"Kati",
+    furnished:"Mobiluar",heatingType:"Ngrohja",parking:"Parking",availableFrom:"I disponueshëm nga",
+    brand:"Marka",model:"Modeli",year:"Viti",km:"Kilometrazha",
+    fuel:"Karburanti",transmission:"Transmisioni",condition:"Gjendja",color:"Ngjyra",doors:"Dyert",power:"Fuqia",firstReg:"Regjistrimi i parë",
+    apply:"Apliko",save:"Ruaj",contact:"Kontakto",view:"Shiko",accept:"Prano",decline:"Refuzo",
+    submit:"Publiko Shpalljen",next:"Vazhdo",back:"Kthehu",cancel:"Anulo",
+    appliedOk:"Aplikimi u dërgua me sukses",savedOk:"U ruajt",
+    alreadyApplied:"Tashmë ke aplikuar",fillAll:"Plotëso fushat e detyrueshme",
+    postedOk:"Shpallja u publikua",pendingApproval:"Shpallja pret aprovimin e adminit",
+    noResults:"Nuk u gjet asnjë rezultat",appCount:"aplikime",
+    commNote:"Komisioni zbritet nga fitimi bruto",meisterNote:"Firma shfaqet si Premium",
+    tenderInfo:"Tenderat postohen vetëm nga administrimi",
+    subInfo:"20% e fitimit i takon firmës koordinuese",
+    workerNoTender:"Punëtorët aplikojnë vetëm për shpallje pune",
+    searchPh:"Kërko...",allCities:"Të gjitha qytetet",allCats:"Të gjitha fushat",
+    testAcc:"Llogari Demo",myProfile:"Profili im",or:"ose",
+    featured:"I Rekomanduar",approvedLabel:"Aprovuar",pendingLabel:"Pret aprovimin",rejectedLabel:"Refuzuar",
+    contactSeller:"Kontakto Shitësin",contactOwner:"Kontakto Pronarin",
+    loginToContact:"Kyçu për të parë kontaktin e plotë",loginToSave:"Kyçu për të ruajtur",
+    whatToPost:"Çfarë dëshiron të publikosh?",
+    postJobSeek:"Kërkoj Punë (Punëtor)",postProjSeek:"Kërkoj Projekte (Firmë)",
+    postImmoSell:"Shes / Jap me qira banesë",postAutoSell:"Shes Veturë",
+    photos:"Fotot",addPhotos:"Shto foto (max 10)",coverPhoto:"Foto kryesore",
+    noPhotos:"Nuk ka foto",
+    conditions:"Kushtet e Kontratës",email:"Email",password:"Fjalëkalim",
+    fname:"Emri i plotë",fcompany:"Emri i Firmës",
+    uploadListing:"Ngarko shpallje",
+    firma:"Firmë",worker:"Punëtor",admin:"Admin",
+    step:"Hapi",of:"nga",
+    immo:"Patundshmëri",auto:"Auto",
+    contact_phone:"Telefon",contact_email:"Email",contact_wa:"WhatsApp",
+    unlock_contact:"Kyçu për të parë të dhënat e kontaktit",
+  },
+  de:{
+    tagline:"Plattform Nr.1 für Albaner in Deutschland",
+    sub:"Arbeitnehmer, Firmen, Immobilien & Auto",
+    login:"Anmelden",register:"Registrieren",logout:"Abmelden",
+    addPost:"Inserat erstellen",search:"Inserate, Städte suchen...",
+    cat_workers:"Arbeitnehmer",cat_firms:"Firmen",cat_immo:"Immobilien",cat_auto:"Autos",
+    all:"Alle",
+    workerPlan:"Arbeitnehmer",firmaPlan:"Firma",
+    startNow:"Jetzt starten",plans:"Pakete",monthly:"Monatlich",yearly:"Jährlich (–20%)",
+    payment:"Zahlung",payMethod:"Zahlungsmethode",
+    payBank:"Banküberweisung",payCard:"Kredit- / Debitkarte",payPal:"PayPal",payRia:"Ria Money Transfer",payWU:"Western Union",
+    payNote:"Das Konto wird innerhalb von 24 Stunden aktiviert.",
+    bankName:"Dupun Digital GmbH",bankIBAN:"DE89 3704 0044 0532 0130 00",bankBIC:"COBADEFFXXX",
+    tenders:"Tender / Aufträge",subcontract:"Subunternehmer",workers:"Arbeitnehmer",
+    myPosts:"Meine Inserate",jobBoard:"Stellenanzeigen",applied:"Bewerbungen",saved:"Gespeichert",
+    postWorkerReq:"Arbeitnehmer suchen",postSub:"Subauftrag anbieten",
+    workerReqLbl:"Arbeitnehmersuche",subLbl:"Subunternehmer",tenderLbl:"Tender",
+    immoList:"Inserate",autoList:"Inserate",
+    city:"Stadt",category:"Kategorie",needed:"Benötigte Arbeitnehmer",
+    duration:"Laufzeit",budget:"Budget",description:"Beschreibung",
+    requirements:"Anforderungen",start:"Startdatum",deadline:"Abgabefrist",
+    commissionPct:"Provision (%)",area:"Fläche",
+    radius:"Arbeitsradius",addCities:"Weitere Städte",
+    visa:"Aufenthaltstitel",housing:"Unterkunft",availability:"Verfügbarkeit",
+    experience:"Erfahrung",profession:"Beruf",rate:"Vergütung (€/Std.)",
+    meister:"Meisterbetrieb",passport:"Reisepass",uploadPassport:"Reisepass hochladen",
+    uploadLogo:"Logo hochladen",changeLogo:"Logo ändern",
+    immoType:"Typ",price:"Preis",rooms:"Zimmer",floor:"Etage",
+    furnished:"Möbliert",heatingType:"Heizung",parking:"Stellplatz",availableFrom:"Verfügbar ab",
+    brand:"Marke",model:"Modell",year:"Baujahr",km:"Kilometerstand",
+    fuel:"Kraftstoff",transmission:"Getriebe",condition:"Zustand",color:"Farbe",doors:"Türen",power:"Leistung",firstReg:"Erstzulassung",
+    apply:"Bewerben",save:"Speichern",contact:"Kontaktieren",view:"Details",accept:"Akzeptieren",decline:"Ablehnen",
+    submit:"Inserat veröffentlichen",next:"Weiter",back:"Zurück",cancel:"Abbrechen",
+    appliedOk:"Bewerbung gesendet",savedOk:"Gespeichert",
+    alreadyApplied:"Bereits beworben",fillAll:"Alle Pflichtfelder ausfüllen",
+    postedOk:"Inserat veröffentlicht",pendingApproval:"Inserat wartet auf Genehmigung",
+    noResults:"Keine Ergebnisse",appCount:"Bewerbungen",
+    commNote:"Provision wird vom Bruttogewinn abgezogen",meisterNote:"Firma als Premium anzeigen",
+    tenderInfo:"Ausschreibungen werden nur vom Admin veröffentlicht",
+    subInfo:"20% des Gewinns gehen an die koordinierende Firma",
+    workerNoTender:"Arbeitnehmer bewerben sich nur auf Stellenanzeigen",
+    searchPh:"Suchen...",allCities:"Alle Städte",allCats:"Alle Kategorien",
+    testAcc:"Demo-Konten",myProfile:"Mein Profil",or:"oder",
+    featured:"Empfohlen",approvedLabel:"Genehmigt",pendingLabel:"Ausstehend",rejectedLabel:"Abgelehnt",
+    contactSeller:"Verkäufer kontaktieren",contactOwner:"Vermieter kontaktieren",
+    loginToContact:"Anmelden um Kontaktdaten zu sehen",loginToSave:"Anmelden zum Speichern",
+    whatToPost:"Was möchtest du veröffentlichen?",
+    postJobSeek:"Arbeit suchen (Arbeitnehmer)",postProjSeek:"Projekte suchen (Firma)",
+    postImmoSell:"Immobilie verkaufen / vermieten",postAutoSell:"Auto verkaufen",
+    photos:"Fotos",addPhotos:"Fotos hinzufügen (max. 10)",coverPhoto:"Hauptfoto",
+    noPhotos:"Keine Fotos",
+    conditions:"Vertragsbedingungen",email:"E-Mail",password:"Passwort",
+    fname:"Vollständiger Name",fcompany:"Firmenname",
+    uploadListing:"Inserat hochladen",
+    firma:"Firma",worker:"Arbeitnehmer",admin:"Admin",
+    step:"Schritt",of:"von",
+    immo:"Immobilien",auto:"Auto",
+    contact_phone:"Telefon",contact_email:"E-Mail",contact_wa:"WhatsApp",
+    unlock_contact:"Anmelden um Kontaktdaten zu sehen",
+  }
+};
+
+/* ══════════════ SEED DATA ══════════════ */
+const IMMO_SEED = [
+  {id:"i1",type:"immo",subtype:"Wohnung zur Miete",title:"Schöne 2-Zimmer-Wohnung – Berlin Mitte",city:"Berlin",price:"€ 1.280/Monat",area:"62 m²",rooms:2,floor:3,furnished:false,heating:"Fernwärme",parking:false,availableFrom:"01.05.2025",desc:"Helle, renovierte 2-Zimmer-Wohnung im Herzen Berlins. Moderne Küche, Balkon, Fahrstuhl.",contact:"+49 176 1234 5601",email:"berlin@immo.de",photos:["https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?w=800&q=75","https://images.unsplash.com/photo-1484154218962-a197022b5858?w=800&q=75","https://images.unsplash.com/photo-1555041469-a586c61ea9bc?w=800&q=75"],status:"approved",featured:true,userId:"u1",date:"01.03.2025",createdAt:Date.now()-10*86400000},
+  {id:"i2",type:"immo",subtype:"Wohnung zum Kauf",title:"Eigentumswohnung – München Schwabing",city:"München",price:"€ 485.000",area:"78 m²",rooms:3,floor:2,furnished:false,heating:"Gasheizung",parking:true,availableFrom:"Sofort",desc:"Gut geschnittene 3-Zimmer-ETW, vollständig renoviert, neue Bäder, Tiefgaragenstellplatz.",contact:"+49 176 1234 5602",email:"muc@immo.de",photos:["https://images.unsplash.com/photo-1512917774080-9991f1c4c750?w=800&q=75","https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?w=800&q=75"],status:"approved",featured:true,userId:"u1",date:"02.03.2025",createdAt:Date.now()-9*86400000},
+  {id:"i3",type:"immo",subtype:"Haus zur Miete",title:"Einfamilienhaus mit Garten – Hamburg",city:"Hamburg",price:"€ 2.100/Monat",area:"145 m²",rooms:5,floor:0,furnished:false,heating:"Wärmepumpe",parking:true,availableFrom:"15.04.2025",desc:"Freistehendes EFH mit 300m² Garten, 2 Bäder, 2 Garagen, ruhige Lage. Ideal für Familie.",contact:"+49 176 1234 5603",email:"hh@immo.de",photos:["https://images.unsplash.com/photo-1568605114967-8130f3a36994?w=800&q=75","https://images.unsplash.com/photo-1570129477492-45c003edd2be?w=800&q=75"],status:"approved",userId:"u1",date:"03.03.2025",createdAt:Date.now()-8*86400000},
+  {id:"i4",type:"immo",subtype:"WG-Zimmer",title:"Möbliertes WG-Zimmer – Stuttgart Mitte",city:"Stuttgart",price:"€ 620/Monat",area:"18 m²",rooms:1,floor:1,furnished:true,heating:"Zentralheizung",parking:false,availableFrom:"01.04.2025",desc:"Helles Zimmer in 3er-WG, vollmöbliert, WLAN inklusive. 2 min zur U-Bahn.",contact:"+49 176 1234 5604",email:"stu@immo.de",photos:["https://images.unsplash.com/photo-1555041469-a586c61ea9bc?w=800&q=75"],status:"approved",userId:"u1",date:"04.03.2025",createdAt:Date.now()-7*86400000},
+  {id:"i5",type:"immo",subtype:"Wohnung zur Miete",title:"3-Zimmer-Wohnung – Frankfurt Sachsenhausen",city:"Frankfurt",price:"€ 1.650/Monat",area:"88 m²",rooms:3,floor:4,furnished:false,heating:"Fußbodenheizung",parking:true,availableFrom:"01.05.2025",desc:"Großzügige 3-ZKB mit Balkon im begehrten Sachsenhausen. Neubau 2022, Aufzug.",contact:"+49 176 1234 5605",email:"fra@immo.de",photos:["https://images.unsplash.com/photo-1484154218962-a197022b5858?w=800&q=75","https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?w=800&q=75"],status:"approved",userId:"u1",date:"05.03.2025",createdAt:Date.now()-6*86400000},
+  {id:"i6",type:"immo",subtype:"Haus zum Kauf",title:"Doppelhaushälfte – Köln Porz",city:"Köln",price:"€ 389.000",area:"128 m²",rooms:5,floor:0,furnished:false,heating:"Gasheizung",parking:true,availableFrom:"Sofort",desc:"Gepflegte DHH mit Garage, Terrasse, 350m² Grundstück. Kürzlich renoviert.",contact:"+49 176 1234 5606",email:"kln@immo.de",photos:["https://images.unsplash.com/photo-1570129477492-45c003edd2be?w=800&q=75","https://images.unsplash.com/photo-1568605114967-8130f3a36994?w=800&q=75"],status:"approved",userId:"u1",date:"06.03.2025",createdAt:Date.now()-5*86400000},
+  {id:"i7",type:"immo",subtype:"Wohnung zur Miete",title:"1-Zimmer-Apartment – Düsseldorf Altstadt",city:"Düsseldorf",price:"€ 890/Monat",area:"35 m²",rooms:1,floor:2,furnished:true,heating:"Fernwärme",parking:false,availableFrom:"Sofort",desc:"Modernes vollmöbliertes Apartment in der Altstadt.",contact:"+49 176 1234 5607",email:"dus@immo.de",photos:["https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?w=800&q=75"],status:"approved",userId:"u1",date:"07.03.2025",createdAt:Date.now()-4*86400000},
+  {id:"i8",type:"immo",subtype:"Wohnung zum Kauf",title:"Neubau-ETW – Hannover Südstadt",city:"Hannover",price:"€ 320.000",area:"68 m²",rooms:2,floor:3,furnished:false,heating:"Wärmepumpe KfW40",parking:true,availableFrom:"Q4 2025",desc:"KfW-40 Neubau-ETW mit Aufzug, Balkon, Tiefgaragenstellplatz.",contact:"+49 176 1234 5609",email:"han@immo.de",photos:["https://images.unsplash.com/photo-1512917774080-9991f1c4c750?w=800&q=75"],status:"approved",featured:true,userId:"u1",date:"09.03.2025",createdAt:Date.now()-3*86400000},
+  {id:"i9",type:"immo",subtype:"Haus zur Miete",title:"Reihenhaus – Nürnberg Langwasser",city:"Nürnberg",price:"€ 1.480/Monat",area:"112 m²",rooms:4,floor:0,furnished:false,heating:"Gasheizung",parking:true,availableFrom:"01.05.2025",desc:"Gepflegtes Reihenhaus mit Garten 220m², 2 Bäder, Keller.",contact:"+49 176 1234 5610",email:"nue@immo.de",photos:["https://images.unsplash.com/photo-1568605114967-8130f3a36994?w=800&q=75"],status:"approved",userId:"u1",date:"10.03.2025",createdAt:Date.now()-2*86400000},
+  {id:"i10",type:"immo",subtype:"Wohnung zur Miete",title:"4-Zimmer-Wohnung – Stuttgart Degerloch",city:"Stuttgart",price:"€ 1.890/Monat",area:"105 m²",rooms:4,floor:5,furnished:false,heating:"Fußbodenheizung",parking:true,availableFrom:"01.06.2025",desc:"Traumhafter Blick über Stuttgart, 2 Balkone, Tiefgaragenstellplatz.",contact:"+49 176 1234 5611",email:"stdeg@immo.de",photos:["https://images.unsplash.com/photo-1484154218962-a197022b5858?w=800&q=75"],status:"approved",userId:"u1",date:"11.03.2025",createdAt:Date.now()-86400000},
+];
+
+const AUTO_SEED = [
+  {id:"a1",type:"auto",brand:"BMW",model:"5er 520d xDrive",year:2021,km:48000,price:"€ 38.500",fuel:"Diesel",transmission:"Automatik",condition:"Sehr gut",color:"Schwarz",doors:4,power:"140 kW / 190 PS",firstReg:"03/2021",desc:"BMW 520d xDrive Touring, Vollausstattung, Panorama, AHK, Serviceheft komplett.",contact:"+49 176 2345 6701",email:"bmw@auto.de",photos:["https://images.unsplash.com/photo-1555215695-3004980ad54e?w=800&q=75","https://images.unsplash.com/photo-1494976388531-d1058494cdd8?w=800&q=75"],city:"Stuttgart",status:"approved",featured:true,userId:"u1",date:"01.03.2025",createdAt:Date.now()-10*86400000},
+  {id:"a2",type:"auto",brand:"Mercedes-Benz",model:"C 220d AMG Line",year:2020,km:62000,price:"€ 29.900",fuel:"Diesel",transmission:"Automatik",condition:"Gut",color:"Silber",doors:4,power:"143 kW / 194 PS",firstReg:"06/2020",desc:"Mercedes C 220d AMG Line, Leder schwarz, Navi, LED, 2 Jahre Garantie.",contact:"+49 176 2345 6702",email:"mb@auto.de",photos:["https://images.unsplash.com/photo-1494976388531-d1058494cdd8?w=800&q=75"],city:"München",status:"approved",featured:true,userId:"u1",date:"02.03.2025",createdAt:Date.now()-9*86400000},
+  {id:"a3",type:"auto",brand:"Volkswagen",model:"Golf 8 GTI",year:2022,km:28000,price:"€ 32.800",fuel:"Benzin",transmission:"DSG",condition:"Sehr gut",color:"Weiß",doors:4,power:"180 kW / 245 PS",firstReg:"11/2022",desc:"VW Golf 8 GTI, IQ.Light, Harman/Kardon, Panorama, 1 Vorbesitzer.",contact:"+49 176 2345 6703",email:"vw@auto.de",photos:["https://images.unsplash.com/photo-1541899481282-d53bffe3c35d?w=800&q=75","https://images.unsplash.com/photo-1555215695-3004980ad54e?w=800&q=75"],city:"Frankfurt",status:"approved",userId:"u1",date:"03.03.2025",createdAt:Date.now()-8*86400000},
+  {id:"a4",type:"auto",brand:"Audi",model:"A6 Avant 40 TDI",year:2021,km:55000,price:"€ 41.000",fuel:"Diesel",transmission:"S-tronic",condition:"Sehr gut",color:"Grau",doors:5,power:"150 kW / 204 PS",firstReg:"01/2021",desc:"Audi A6 Avant, Virtual Cockpit, Matrix LED, Leder, AHK. Top Zustand.",contact:"+49 176 2345 6704",email:"audi@auto.de",photos:["https://images.unsplash.com/photo-1555215695-3004980ad54e?w=800&q=75"],city:"Berlin",status:"approved",featured:true,userId:"u1",date:"04.03.2025",createdAt:Date.now()-7*86400000},
+  {id:"a5",type:"auto",brand:"Tesla",model:"Model 3 Long Range",year:2022,km:35000,price:"€ 34.900",fuel:"Elektro",transmission:"Automatik",condition:"Sehr gut",color:"Weiß",doors:4,power:"283 kW / 385 PS",firstReg:"02/2022",desc:"Tesla Model 3 Long Range Dual Motor, 650km Reichweite, Autopilot.",contact:"+49 176 2345 6708",email:"tesla@auto.de",photos:["https://images.unsplash.com/photo-1494976388531-d1058494cdd8?w=800&q=75","https://images.unsplash.com/photo-1555215695-3004980ad54e?w=800&q=75"],city:"Hamburg",status:"approved",featured:true,userId:"u1",date:"08.03.2025",createdAt:Date.now()-6*86400000},
+  {id:"a6",type:"auto",brand:"Volkswagen",model:"Transporter T6.1 4Motion",year:2021,km:74000,price:"€ 28.500",fuel:"Diesel",transmission:"Automatik",condition:"Gut",color:"Silber",doors:3,power:"110 kW / 150 PS",firstReg:"10/2021",desc:"VW Transporter T6.1 4Motion, Allrad, Standheizung, ideal für Baustellen.",contact:"+49 176 2345 6710",email:"t6@auto.de",photos:["https://images.unsplash.com/photo-1541899481282-d53bffe3c35d?w=800&q=75"],city:"Köln",status:"approved",userId:"u1",date:"10.03.2025",createdAt:Date.now()-5*86400000},
+  {id:"a7",type:"auto",brand:"BMW",model:"X5 xDrive40d M-Paket",year:2021,km:58000,price:"€ 62.500",fuel:"Diesel",transmission:"Automatik",condition:"Sehr gut",color:"Schwarz",doors:5,power:"250 kW / 340 PS",firstReg:"11/2021",desc:"BMW X5 xDrive40d, M-Paket, Panorama, HUD, 7-Sitzer, 1. Hand.",contact:"+49 176 2345 6713",email:"x5@auto.de",photos:["https://images.unsplash.com/photo-1555215695-3004980ad54e?w=800&q=75","https://images.unsplash.com/photo-1494976388531-d1058494cdd8?w=800&q=75"],city:"Düsseldorf",status:"approved",featured:true,userId:"u1",date:"13.03.2025",createdAt:Date.now()-4*86400000},
+  {id:"a8",type:"auto",brand:"Audi",model:"Q5 45 TFSI quattro S-Line",year:2022,km:22000,price:"€ 49.800",fuel:"Benzin",transmission:"S-tronic",condition:"Sehr gut",color:"Blau",doors:5,power:"195 kW / 265 PS",firstReg:"08/2022",desc:"Audi Q5 45 TFSI quattro, S-Line, Panorama, Matrix LED, BOSE.",contact:"+49 176 2345 6711",email:"q5@auto.de",photos:["https://images.unsplash.com/photo-1494976388531-d1058494cdd8?w=800&q=75"],city:"Nürnberg",status:"approved",userId:"u1",date:"11.03.2025",createdAt:Date.now()-3*86400000},
+];
+
+const POSTS_SEED = [
+  /* ── TENDERS ── */
+  {id:"t1",type:"tender",adminPost:true,firmName:"Dupun.de Admin",title:"Tender: Fassadensanierung Grundschule Vaihingen",city:"Stuttgart",category:"Fassadenbau",area:"620 m²",budget:"€ 148.000",duration:"10 Wochen",start:"01.05.2025",deadline:"28.03.2025",photos:["https://images.unsplash.com/photo-1487958449943-2429e8be8625?w=800&q=75","https://images.unsplash.com/photo-1504307651254-35680f356dfd?w=800&q=75"],desc:"Vollständige Fassadensanierung inkl. WDVS 14cm, Silikatputz. Meisterbetrieb erforderlich.",requirements:"Meisterbetrieb Fassade\nMin. 3 Referenzprojekte\nISO 9001\nDGUV Sicherheitsnachweis",details:{object:"Grundschule Vaihingen",certRequired:"Meisterbetrieb Fassade",contact:"Stadtbauamt Stuttgart"},meisterReq:true,applicants:[],saved:[],status:"approved",featured:true,date:"10.02.2025",createdAt:Date.now()-20*86400000},
+  {id:"t2",type:"tender",adminPost:true,firmName:"Dupun.de Admin",title:"Tender: Stadtpark Hamburg-Altona Neugestaltung",city:"Hamburg",category:"Gartenbau",area:"3.200 m²",budget:"€ 224.000",duration:"14 Wochen",start:"01.06.2025",deadline:"15.04.2025",photos:["https://images.unsplash.com/photo-1416879595882-3373a0480b5b?w=800&q=75"],desc:"Komplette Neugestaltung: Bepflanzung, Granitpflasterung, LED-Leuchten, Bewässerung.",requirements:"Meisterbetrieb Gartenbau\nMin. 14 Arbeitnehmer\nISO 9001",details:{object:"Stadtpark Altona",certRequired:"Meisterbetrieb Gartenbau",contact:"Bezirksamt Altona"},meisterReq:true,applicants:[],saved:[],status:"approved",date:"12.02.2025",createdAt:Date.now()-18*86400000},
+  {id:"t3",type:"tender",adminPost:true,firmName:"Dupun.de Admin",title:"Tender: Neubau Kindertagesstätte Mannheim",city:"Mannheim",category:"Rohbau",area:"920 m²",budget:"€ 2.400.000",duration:"22 Monate",start:"01.09.2025",deadline:"01.07.2025",photos:["https://images.unsplash.com/photo-1504917595217-d4dc5ebe6122?w=800&q=75"],desc:"Schlüsselfertiger Neubau KiTa 140 Kinder, KfW-40, Dachbegrünung.",requirements:"Meisterbetrieb\nMin. 28 Arbeitnehmer\nISO 9001 & 14001",details:{object:"KiTa Lindenhof",certRequired:"Meisterbetrieb",contact:"Stadtbauamt Mannheim"},meisterReq:true,applicants:[],saved:[],status:"approved",date:"14.02.2025",createdAt:Date.now()-16*86400000},
+  {id:"t4",type:"tender",adminPost:true,firmName:"Dupun.de Admin",title:"Tender: Straßensanierung B14 Köln-Mülheim",city:"Köln",category:"Tiefbau",area:"1.400 lm",budget:"€ 485.000",duration:"20 Wochen",start:"15.06.2025",deadline:"30.04.2025",photos:["https://images.unsplash.com/photo-1541888946425-d81bb19240f5?w=800&q=75"],desc:"Tiefbau, Erneuerung Kanalisation, Asphaltdecke SMA 8, Bordsteine.",requirements:"Meisterbetrieb Tiefbau\nMin. 18 Arbeitnehmer\nISO 9001 & 14001",details:{object:"Bundesstraße B14 Abschnitt 3",certRequired:"Meisterbetrieb Tiefbau",contact:"Stadtplanung Köln"},meisterReq:true,applicants:[],saved:[],status:"approved",date:"16.02.2025",createdAt:Date.now()-14*86400000},
+  {id:"t5",type:"tender",adminPost:true,firmName:"Dupun.de Admin",title:"Tender: Elektrosanierung Bürokomplex Berlin",city:"Berlin",category:"Elektroinstallation",area:"4.200 m²",budget:"€ 680.000",duration:"16 Wochen",start:"01.07.2025",deadline:"15.05.2025",photos:["https://images.unsplash.com/photo-1621905252507-b35492cc74b4?w=800&q=75"],desc:"Vollständige Elektrosanierung: Hauptverteilung, KNX-Bus, DALI-Beleuchtung, PV 120kWp.",requirements:"Meisterbetrieb Elektro\nKNX-Partner-Zertifikat\nMin. 12 Elektrofachkräfte",details:{object:"Bürokomplex Sachsenhausen",certRequired:"Meisterbetrieb Elektro + KNX",contact:"Immobilienverwaltung FM GmbH"},meisterReq:true,applicants:[],saved:[],status:"approved",date:"18.02.2025",createdAt:Date.now()-12*86400000},
+  /* ── SUBCONTRACTS ── */
+  {id:"s1",type:"subcontract",firmId:"u1",firmName:"Berisha Bau GmbH",firmMeister:true,title:"Subunternehmer gesucht: Fassade Hotel Frankfurt 1.200m²",city:"Frankfurt",category:"Fassadenbau",area:"1.200 m²",budget:"€ 265.000",profitShare:20,duration:"16 Wochen",start:"15.05.2025",deadline:"15.09.2025",photos:["https://images.unsplash.com/photo-1504307651254-35680f356dfd?w=800&q=75"],desc:"WDVS 16cm, Silikatputz, Gerüst vorhanden. 20% Koordinierungsprovision.",conditions:"Min. 10 Fachkräfte\nMeisterbetrieb Pflicht\n5 Jahre Gewährleistung",applicants:[],saved:[],status:"approved",date:"05.03.2025",createdAt:Date.now()-15*86400000},
+  {id:"s2",type:"subcontract",firmId:"u1",firmName:"Berisha Bau GmbH",firmMeister:true,title:"Subunternehmer: Gartenbau Wohnkomplex Hamburg",city:"Hamburg",category:"Gartenbau",area:"3.600 m²",budget:"€ 115.000",profitShare:15,duration:"12 Wochen",start:"01.06.2025",deadline:"31.08.2025",photos:["https://images.unsplash.com/photo-1416879595882-3373a0480b5b?w=800&q=75"],desc:"Pflasterung Granit, Bepflanzung, Bewässerungsanlage. 15% Provision.",conditions:"Min. 8 Gartenbauer\nReferenzen ähnlicher Projekte",applicants:[],saved:[],status:"approved",date:"07.03.2025",createdAt:Date.now()-13*86400000},
+  {id:"s3",type:"subcontract",firmId:"u1",firmName:"Berisha Bau GmbH",firmMeister:true,title:"Subunternehmer: Trockenbau Bürogebäude München 2.800m²",city:"München",category:"Trockenbau",area:"2.800 m²",budget:"€ 185.000",profitShare:18,duration:"14 Wochen",start:"01.07.2025",deadline:"15.10.2025",photos:["https://images.unsplash.com/photo-1504917595217-d4dc5ebe6122?w=800&q=75"],desc:"GK-Trennwände, abgehängte Decken, Brandschutzverkleidungen F90.",conditions:"Min. 12 Trockenbauer\nBrandschutznachweis F90\nWochenbericht per E-Mail",applicants:[],saved:[],status:"approved",date:"09.03.2025",createdAt:Date.now()-11*86400000},
+  {id:"s4",type:"subcontract",firmId:"u1",firmName:"Berisha Bau GmbH",firmMeister:true,title:"Subunternehmer: Dacherneuerung Sporthalle Hannover",city:"Hannover",category:"Dachdecker",area:"1.800 m²",budget:"€ 190.000",profitShare:20,duration:"10 Wochen",start:"01.08.2025",deadline:"30.09.2025",photos:["https://images.unsplash.com/photo-1565008447742-97f6f38c985c?w=800&q=75"],desc:"Rückbau Bestand, PIR-Dämmung 22cm, Bitumenbahn zweilagig, Lichtkuppeln.",conditions:"Min. 8 Dachdecker\nHöhensicherungsnachweis\nHaftpflicht min. €1,5 Mio",applicants:[],saved:[],status:"approved",date:"11.03.2025",createdAt:Date.now()-9*86400000},
+  /* ── WORKER REQUESTS ── */
+  {id:"w1",type:"worker_request",firmId:"u1",firmName:"Berisha Bau GmbH",firmMeister:true,title:"Gesucht: 5 Fassadenbauer WDVS – Stuttgart",city:"Stuttgart",category:"Fassadenbau",needed:5,rate:"€ 22–26/Std.",duration:"6 Monate+",start:"01.04.2025",photos:["https://images.unsplash.com/photo-1504307651254-35680f356dfd?w=800&q=75"],desc:"Regelmäßige Auslastung, faire Bezahlung, Unterkunftshilfe möglich.",requirements:"Min. 3 Jahre WDVS\nGültige Arbeitsdokumente",applicants:[],saved:[],status:"approved",date:"15.02.2025",createdAt:Date.now()-25*86400000},
+  {id:"w2",type:"worker_request",firmId:"u1",firmName:"Berisha Bau GmbH",firmMeister:true,title:"Gesucht: 3 Elektriker KNX / Smart Home – München",city:"München",category:"Elektroinstallation",needed:3,rate:"€ 25–32/Std.",duration:"4 Monate",start:"15.03.2025",photos:["https://images.unsplash.com/photo-1621905252507-b35492cc74b4?w=800&q=75"],desc:"Luxus-Wohnprojekt München-Schwabing. Unterkunft kann gestellt werden.",requirements:"Gesellenbrief\nKNX Kenntnisse",applicants:[],saved:[],status:"approved",date:"18.02.2025",createdAt:Date.now()-22*86400000},
+  {id:"w3",type:"worker_request",firmId:"u1",firmName:"Berisha Bau GmbH",firmMeister:true,title:"Gesucht: 4 Trockenbauer – Berlin Großbaustelle",city:"Berlin",category:"Trockenbau",needed:4,rate:"€ 20–24/Std.",duration:"5 Monate",start:"01.05.2025",photos:["https://images.unsplash.com/photo-1504917595217-d4dc5ebe6122?w=800&q=75"],desc:"GK-Wände, Decken, Akustik. Unterkunft in Berlin wird organisiert.",requirements:"Min. 2 Jahre Trockenbau",applicants:[],saved:[],status:"approved",date:"20.02.2025",createdAt:Date.now()-20*86400000},
+  {id:"w4",type:"worker_request",firmId:"u1",firmName:"Berisha Bau GmbH",firmMeister:true,title:"Gesucht: 6 Maler – Frankfurt Bürokomplex",city:"Frankfurt",category:"Malerarbeiten",needed:6,rate:"€ 18–22/Std.",duration:"8 Wochen",start:"15.04.2025",photos:["https://images.unsplash.com/photo-1581578731548-c64695cc6952?w=800&q=75"],desc:"Innenarbeiten Renovierung. Spachtel, Dispersionsfarbe und Lackanstriche.",requirements:"Malerfahrung min. 2 Jahre\nZuverlässigkeit",applicants:[],saved:[],status:"approved",date:"22.02.2025",createdAt:Date.now()-18*86400000},
+  {id:"w5",type:"worker_request",firmId:"u1",firmName:"Berisha Bau GmbH",firmMeister:true,title:"Gesucht: 2 Dachdecker – Hamburg Flachdach",city:"Hamburg",category:"Dachdecker",needed:2,rate:"€ 22–27/Std.",duration:"3 Monate",start:"01.04.2025",photos:["https://images.unsplash.com/photo-1565008447742-97f6f38c985c?w=800&q=75"],desc:"Flachdachprojekte Hamburg. PIR-Dämmung und Bitumenbahn Kenntnisse erforderlich.",requirements:"Dachdecker Gesellenbrief\nHöhensicherungsnachweis",applicants:[],saved:[],status:"approved",date:"24.02.2025",createdAt:Date.now()-16*86400000},
+  {id:"w6",type:"worker_request",firmId:"u1",firmName:"Berisha Bau GmbH",firmMeister:true,title:"Gesucht: 3 Pflasterer – Düsseldorf Gewerbebau",city:"Düsseldorf",category:"Pflasterer",needed:3,rate:"€ 20–24/Std.",duration:"10 Wochen",start:"15.05.2025",photos:["https://images.unsplash.com/photo-1541888946425-d81bb19240f5?w=800&q=75"],desc:"Betonsteinpflaster und Granit. Langfristige Zusammenarbeit möglich.",requirements:"Pflasterer Erfahrung\nGranitpflaster von Vorteil",applicants:[],saved:[],status:"approved",date:"26.02.2025",createdAt:Date.now()-14*86400000},
+  {id:"w7",type:"worker_request",firmId:"u1",firmName:"Berisha Bau GmbH",firmMeister:true,title:"Gesucht: 4 Sanitärinstallateure – Nürnberg Wohnanlage",city:"Nürnberg",category:"Sanitär & Heizung",needed:4,rate:"€ 22–26/Std.",duration:"14 Wochen",start:"01.06.2025",photos:["https://images.unsplash.com/photo-1556909114-f6e7ad7d3136?w=800&q=75"],desc:"Wohnanlage 48 WE: Fußbodenheizung, Wärmepumpe, Bäder und Küchen.",requirements:"SHK Gesellenbrief\nFußbodenheizung Kenntnisse",applicants:[],saved:[],status:"approved",date:"28.02.2025",createdAt:Date.now()-12*86400000},
+  {id:"w8",type:"worker_request",firmId:"u1",firmName:"Berisha Bau GmbH",firmMeister:true,title:"Gesucht: 8 Gartenbauer – Hamburg Stadtpark",city:"Hamburg",category:"Gartenbau",needed:8,rate:"€ 17–21/Std.",duration:"14 Wochen",start:"01.04.2025",photos:["https://images.unsplash.com/photo-1416879595882-3373a0480b5b?w=800&q=75"],desc:"Stadtpark: Bepflanzung, Pflaster, Bewässerung, Spielplatz.",requirements:"Gartenbau Erfahrung min. 1 Jahr\nFührerschein B von Vorteil",applicants:[],saved:[],status:"approved",date:"01.03.2025",createdAt:Date.now()-10*86400000},
+  /* ── JOB SEEKERS (workers looking) ── */
+  {id:"js1",type:"job_seek",userId:"u2",name:"Erion M.",city:"München",profession:"Trockenbau",exp:"3 Jahre",rate:"€ 18/Std.",available:"Sofort",visa:VISAS[0],housing:"Suche Unterkunft",desc:"Erfahrener Trockenbauer sucht Festanstellung oder Projektarbeit im Raum München.",contact:"+49 176 9999 1001",email:"erion@email.de",photos:[],applicants:[],saved:[],status:"approved",date:"01.03.2025",createdAt:Date.now()-10*86400000},
+  {id:"js2",type:"job_seek",userId:null,name:"Blerim K.",city:"Stuttgart",profession:"Elektroinstallation",exp:"7 Jahre",rate:"€ 22/Std.",available:"Sofort",visa:VISAS[0],housing:"Habe Unterkunft",desc:"Elektriker mit Gesellenbrief und KNX-Kenntnissen sucht langfristige Stelle.",contact:"+49 176 9999 1002",email:"blerim@email.de",photos:[],applicants:[],saved:[],status:"approved",date:"02.03.2025",createdAt:Date.now()-9*86400000},
+  {id:"js3",type:"job_seek",userId:null,name:"Artan B.",city:"Hamburg",profession:"Gartenbau",exp:"5 Jahre",rate:"€ 17/Std.",available:"2 Wochen",visa:"Aufenthaltserlaubnis – 2 Jahre",housing:"Suche Unterkunft",desc:"Gartenbauer mit 5 Jahren Erfahrung sucht Arbeit im Raum Hamburg.",contact:"+49 176 9999 1003",email:"artan@email.de",photos:[],applicants:[],saved:[],status:"approved",date:"03.03.2025",createdAt:Date.now()-8*86400000},
+  {id:"js4",type:"job_seek",userId:null,name:"Arjan S.",city:"Frankfurt",profession:"Malerarbeiten",exp:"5 Jahre",rate:"€ 17/Std.",available:"Sofort",visa:"Aufenthaltserlaubnis – 1 Jahr",housing:"Suche Unterkunft",desc:"Maler & Lackierer sucht Projekt oder Festanstellung. Stucco und Spachtel Erfahrung.",contact:"+49 176 9999 1004",email:"arjan@email.de",photos:[],applicants:[],saved:[],status:"approved",date:"04.03.2025",createdAt:Date.now()-7*86400000},
+  {id:"js5",type:"job_seek",userId:null,name:"Gentian R.",city:"Köln",profession:"Dachdecker",exp:"6 Jahre",rate:"€ 20/Std.",available:"Sofort",visa:"Kroatische Aufenthaltserlaubnis",housing:"Habe Unterkunft",desc:"Dachdecker mit Flachdach-Erfahrung sucht Stellen oder Projekte in NRW.",contact:"+49 176 9999 1005",email:"gentian@email.de",photos:[],applicants:[],saved:[],status:"approved",date:"05.03.2025",createdAt:Date.now()-6*86400000},
+  {id:"js6",type:"job_seek",userId:null,name:"Kushtrim L.",city:"Berlin",profession:"Sanitär & Heizung",exp:"4 Jahre",rate:"€ 19/Std.",available:"1 Woche",visa:"Slowenische Aufenthaltserlaubnis",housing:"Suche Unterkunft",desc:"SHK-Fachkraft sucht Stelle in Berlin. Wärmepumpen und Fußbodenheizung.",contact:"+49 176 9999 1006",email:"kushtrim@email.de",photos:[],applicants:[],saved:[],status:"approved",date:"06.03.2025",createdAt:Date.now()-5*86400000},
+  {id:"js7",type:"job_seek",userId:null,name:"Agron D.",city:"Düsseldorf",profession:"Fassadenbau",exp:"8 Jahre",rate:"€ 21/Std.",available:"Sofort",visa:VISAS[0],housing:"Habe Unterkunft",desc:"WDVS-Fachmann mit 8 Jahren Erfahrung sucht Festanstellung in NRW.",contact:"+49 176 9999 1007",email:"agron@email.de",photos:[],applicants:[],saved:[],status:"approved",date:"07.03.2025",createdAt:Date.now()-4*86400000},
+  {id:"js8",type:"job_seek",userId:null,name:"Florian M.",city:"Nürnberg",profession:"Rohbau",exp:"9 Jahre",rate:"€ 23/Std.",available:"Sofort",visa:"Aufenthaltserlaubnis – 3 Jahre",housing:"Habe Unterkunft",desc:"Betonbauer und Schalungszimmerer sucht Großprojekte im Raum Bayern.",contact:"+49 176 9999 1008",email:"florian@email.de",photos:[],applicants:[],saved:[],status:"approved",date:"08.03.2025",createdAt:Date.now()-3*86400000},
+  {id:"js9",type:"job_seek",userId:null,name:"Driton H.",city:"Leipzig",profession:"Pflasterer",exp:"4 Jahre",rate:"€ 18/Std.",available:"2 Wochen",visa:"Aufenthaltserlaubnis – 2 Jahre",housing:"Suche Unterkunft",desc:"Pflasterer mit Granit- und Betonsteinpflaster-Erfahrung sucht Arbeit in Sachsen.",contact:"+49 176 9999 1009",email:"driton@email.de",photos:[],applicants:[],saved:[],status:"approved",date:"09.03.2025",createdAt:Date.now()-2*86400000},
+  {id:"js10",type:"job_seek",userId:null,name:"Valmir S.",city:"Hannover",profession:"Zimmerer",exp:"6 Jahre",rate:"€ 22/Std.",available:"1 Woche",visa:"Aufenthaltserlaubnis – 4 Jahre",housing:"Habe Unterkunft",desc:"Zimmerer mit Dachstuhl- und Holzkonstruktionserfahrung sucht Stelle.",contact:"+49 176 9999 1010",email:"valmir@email.de",photos:[],applicants:[],saved:[],status:"approved",date:"10.03.2025",createdAt:Date.now()-86400000},
+  {id:"js11",type:"job_seek",userId:null,name:"Luan P.",city:"Bremen",profession:"Fliesen & Estrich",exp:"5 Jahre",rate:"€ 20/Std.",available:"Sofort",visa:VISAS[0],housing:"Suche Unterkunft",desc:"Fliesenleger Großformat und Naturstein sucht Projekte. Sehr präzise Arbeitsweise.",contact:"+49 176 9999 1011",email:"luan@email.de",photos:[],applicants:[],saved:[],status:"approved",date:"11.03.2025",createdAt:Date.now()-2*3600000},
+  {id:"js12",type:"job_seek",userId:null,name:"Besnik C.",city:"Dresden",profession:"Metallbau",exp:"7 Jahre",rate:"€ 21/Std.",available:"Sofort",visa:"Aufenthaltserlaubnis – 2 Jahre",housing:"Habe Unterkunft",desc:"Schlosser/Metallbauer mit MAG/MIG Schweißerfahrung sucht Stelle in Sachsen.",contact:"+49 176 9999 1012",email:"besnik@email.de",photos:[],applicants:[],saved:[],status:"approved",date:"12.03.2025",createdAt:Date.now()-1*3600000},
+  /* ── PROJECT SEEKERS (firms) ── */
+  {id:"ps1",type:"proj_seek",firmId:"u1",firmName:"Berisha Bau GmbH",firmMeister:true,city:"Stuttgart",category:"Fassadenbau",workers:18,workRadius:180,rate:"€ 48/Std.",desc:"Meisterbetrieb mit 18 Fachkräften sucht Projekte – Fassade & WDVS.",contact:"+49 711 123 4567",email:"berisha@bau.de",photos:[],applicants:[],saved:[],status:"approved",date:"10.03.2025",createdAt:Date.now()-5*86400000},
+  {id:"ps2",type:"proj_seek",firmId:null,firmName:"Osmani Gartenbau GmbH",firmMeister:true,city:"Hannover",category:"Gartenbau",workers:20,workRadius:150,rate:"€ 43/Std.",desc:"Meisterbetrieb Gartenbau – sucht Großprojekte ab 50.000€ in Niedersachsen.",contact:"+49 511 234 5678",email:"osmani@gartenbau.de",photos:[],applicants:[],saved:[],status:"approved",date:"11.03.2025",createdAt:Date.now()-4*86400000},
+  {id:"ps3",type:"proj_seek",firmId:null,firmName:"Krasniqi Elektro GmbH",firmMeister:true,city:"München",category:"Elektroinstallation",workers:12,workRadius:200,rate:"€ 54/Std.",desc:"Meisterbetrieb Elektro mit KNX-Zertifikat sucht Projekte in Bayern.",contact:"+49 89 345 6789",email:"krasniqi@elektro.de",photos:[],applicants:[],saved:[],status:"approved",date:"12.03.2025",createdAt:Date.now()-3*86400000},
+  {id:"ps4",type:"proj_seek",firmId:null,firmName:"Murati Dach & Fassade",firmMeister:true,city:"Köln",category:"Dachdecker",workers:14,workRadius:120,rate:"€ 50/Std.",desc:"Dachdecker Meisterbetrieb sucht Großprojekte Flachdach und Fassade in NRW.",contact:"+49 221 456 7890",email:"murati@dach.de",photos:[],applicants:[],saved:[],status:"approved",date:"13.03.2025",createdAt:Date.now()-2*86400000},
+];
+
+const DB0 = {
+  users:[
+    {id:"u1",email:"firma@test.de",password:"test123",type:"firma",name:"Berisha Bau GmbH",city:"Stuttgart",job:"Fassadenbau",workers:18,rate:48,meister:true,logo:null,workRadius:180,workCities:["München","Frankfurt"],plan:"yearly",planOk:true},
+    {id:"u2",email:"worker@test.de",password:"test123",type:"worker",name:"Erion Malaj",city:"München",profession:"Trockenbau",exp:"5 Jahre",rate:18,visa:VISAS[0],housing:"Suche Unterkunft",available:"Sofort",plan:"monthly",planOk:true,passport:null},
+    {id:"adm",email:"admin@dupun.de",password:"admin2024",type:"admin",name:"Dupun Admin"},
+  ],
+  posts: POSTS_SEED,
+  listings: [...IMMO_SEED,...AUTO_SEED],
+  applications:[],
+};
+
+/* ══════════════ CONTEXTS ══════════════ */
+const AppCtx = createContext(null);
+const useApp = () => useContext(AppCtx);
+const LangCtx = createContext("sq");
+const useLang = () => { const l = useContext(LangCtx); return { lang:l, t:T[l] }; };
+const ToastCtx = createContext(null);
+const useToast = () => useContext(ToastCtx);
+
+let _tt;
+function ToastProvider({children}) {
+  const [toast,setToast] = useState(null);
+  const show = useCallback((msg,type="success")=>{
+    setToast({msg,type});
+    clearTimeout(_tt);
+    _tt=setTimeout(()=>setToast(null),3200);
+  },[]);
+  const colors = {success:"#16a34a",error:"#dc2626",info:"#2563eb"};
+  return (
+    <ToastCtx.Provider value={show}>
+      {children}
+      {toast&&(
+        <div style={{position:"fixed",bottom:76,left:"50%",transform:"translateX(-50%)",background:colors[toast.type]||colors.success,color:"#fff",padding:"12px 24px",borderRadius:50,fontSize:13,fontWeight:600,zIndex:9999,boxShadow:"0 8px 32px rgba(0,0,0,0.2)",display:"flex",alignItems:"center",gap:8,whiteSpace:"nowrap",animation:"fadeIn 0.2s ease"}}>
+          {toast.type==="success"?"✓":toast.type==="error"?"✕":"i"} {toast.msg}
+        </div>
+      )}
+    </ToastCtx.Provider>
+  );
+}
+
+/* ══════════════ ROOT ══════════════ */
+function Root() {
+  const [lang,setLang] = useState("sq");
+  const [db,setDb] = useState(DB0);
+  const [user,setUser] = useState(null);
+  const [page,setPage] = useState("home");
+  const [pageData,setPageData] = useState(null);
+
+  const dbSet = useCallback(fn => setDb(prev => {
+    const next = fn(JSON.parse(JSON.stringify(prev)));
+    return next;
+  }), []);
+
+  const nav = useCallback((p,d=null)=>{
+    setPage(p);
+    setPageData(d);
+    window.scrollTo({top:0,behavior:"smooth"});
+  },[]);
+
+  const login = useCallback(u => {
+    setUser(u);
+    nav(u.type==="admin" ? "admin" : "home");
+  },[nav]);
+
+  const logout = useCallback(()=>{
+    setUser(null);
+    nav("home");
+  },[nav]);
+
+  return (
+    <LangCtx.Provider value={lang}>
+      <ToastProvider>
+        <AppCtx.Provider value={{user,login,logout,lang,setLang,db,dbSet,nav,pageData,setPageData}}>
+          {page==="auth" && <AuthPage />}
+          {page==="home" && <HomePage />}
+          {page==="listing-detail" && <ListingDetailPage />}
+          {page==="admin" && user?.type==="admin" && <AdminPanel />}
+          {page==="profile" && user && <ProfilePage />}
+        </AppCtx.Provider>
+      </ToastProvider>
+    </LangCtx.Provider>
+  );
+}
+
+/* ══════════════ AUTH PAGE ══════════════ */
+function AuthPage() {
+  const {login,nav,db,dbSet,lang,setLang} = useApp();
+  const {t} = useLang();
+  const toast = useToast();
+  const [mode,setMode] = useState("login"); // login | reg-worker | reg-firma | payment
+  const [step,setStep] = useState(1);
+  const [plan,setPlan] = useState("monthly");
+  const [payM,setPayM] = useState("bank");
+  const [pending,setPending] = useState(null);
+  const [ld,setLd] = useState({email:"",password:""});
+  const [fd,setFd] = useState({name:"",email:"",password:"",city:"Stuttgart",job:JOBS_DE[0],workers:"",rate:"",meister:false,logo:null,workRadius:150,workCities:[]});
+  const [wd,setWd] = useState({name:"",email:"",password:"",city:"München",profession:JOBS_DE[0],exp:"",rate:"",visa:VISAS[0],housing:"Suche Unterkunft",available:"Sofort",otherVisa:"",passport:null});
+  const [logoP,setLogoP] = useState(null);
+  const [passP,setPassP] = useState(null);
+
+  const PRICE = {worker:{monthly:15,yearly:10},firma:{monthly:89,yearly:75}};
+
+  const doLogin = () => {
+    const u = db.users.find(u=>u.email===ld.email&&u.password===ld.password);
+    if(u) { login(u); }
+    else toast("Email oder Passwort falsch","error");
+  };
+
+  const hLogo = e => {
+    const f=e.target.files[0]; if(!f) return;
+    const r=new FileReader(); r.onload=ev=>{setLogoP(ev.target.result);setFd(p=>({...p,logo:ev.target.result}))}; r.readAsDataURL(f);
+  };
+  const hPass = e => {
+    const f=e.target.files[0]; if(!f) return;
+    const r=new FileReader(); r.onload=ev=>{setPassP(ev.target.result);setWd(p=>({...p,passport:ev.target.result}))}; r.readAsDataURL(f);
+  };
+
+  const finishReg = () => {
+    if(!pending) return;
+    const u={...pending,id:`u${Date.now()}`,planOk:true,plan};
+    dbSet(db=>{
+      db.users.push(u);
+      if(u.type==="worker"){
+        db.posts.push({
+          id:`js${Date.now()}`,type:"job_seek",userId:u.id,
+          name:u.name,city:u.city,profession:u.profession,
+          exp:u.exp||"",rate:`€ ${u.rate||18}/Std.`,
+          available:u.available,visa:u.visa,housing:u.housing,
+          desc:"",contact:u.email,email:u.email,
+          photos:["https://images.unsplash.com/photo-1504307651254-35680f356dfd?w=800&q=75"],
+          applicants:[],saved:[],status:"pending",
+          date:new Date().toLocaleDateString("de"),createdAt:Date.now()
+        });
+      }
+      return db;
+    });
+    login(u);
+    toast(lang==="sq"?"Llogaria u aktivizua!":"Konto aktiviert!");
+  };
+
+  return (
+    <div style={{minHeight:"100vh",background:"var(--bg)",display:"flex",flexDirection:"column"}}>
+      {/* NAV */}
+      <header style={{height:"var(--nav-h)",padding:"0 20px",display:"flex",alignItems:"center",justifyContent:"space-between",background:"#111827",position:"sticky",top:0,zIndex:100,boxShadow:"0 2px 20px rgba(0,0,0,0.35)"}}>
+        <button onClick={()=>nav("home")} style={{background:"none",border:"none",cursor:"pointer",padding:0}}>
+          <span style={{fontWeight:900,fontSize:20,color:"#fff",letterSpacing:"-0.04em",fontFamily:"Inter,system-ui",lineHeight:1}}>dupun<span style={{color:"#16a34a"}}>.de</span></span>
+        </button>
+        <div style={{display:"flex",gap:8,alignItems:"center"}}>
+          <LangSw lang={lang} setLang={setLang} dark/>
+          {mode!=="login"&&<button onClick={()=>setMode("login")} style={{padding:"5px 13px",borderRadius:50,background:"#1f2937",border:"1.5px solid #374151",color:"#d1d5db",fontFamily:"inherit",fontWeight:700,fontSize:12,cursor:"pointer"}}>{t.login}</button>}
+        </div>
+      </header>
+
+      <div style={{flex:1,display:"flex",alignItems:"flex-start",justifyContent:"center",padding:"32px 16px 60px"}}>
+        <div style={{width:"100%",maxWidth:440}}>
+
+          {/* LOGIN */}
+          {mode==="login" && (
+            <Card p={28}>
+              <h2 style={{fontWeight:800,fontSize:20,marginBottom:4}}>{t.login}</h2>
+              <p style={{color:"var(--txt2)",fontSize:13,marginBottom:20}}>
+                {lang==="sq"?"Kyçu për të hyrë në platformë":"Melden Sie sich an"}
+              </p>
+              <SocRow t={t}/>
+              <Dvd label={t.or}/>
+              <FF label={`${t.email} *`} type="email" v={ld.email} set={v=>setLd({...ld,email:v})} ph="email@firma.de"/>
+              <FF label={`${t.password} *`} type="password" v={ld.password} set={v=>setLd({...ld,password:v})} ph="••••••••"/>
+              <div style={{fontSize:11,color:"var(--txt3)",marginBottom:14,padding:"10px 12px",background:"#f0fdf4",borderRadius:"var(--rs)",border:"1px solid #bbf7d0"}}>
+                <strong>{t.testAcc}:</strong> firma@test.de / test123 · worker@test.de / test123 · admin@dupun.de / admin2024
+              </div>
+              <BF primary onClick={doLogin}>{t.login}</BF>
+              <p style={{textAlign:"center",fontSize:13,color:"var(--txt2)",marginTop:16}}>
+                {lang==="sq"?"Nuk ke llogari? ":"Kein Konto? "}
+                <BL onClick={()=>setMode("reg-worker")}>{lang==="sq"?"Regjistrohu":"Registrieren"}</BL>
+              </p>
+              <div style={{display:"flex",gap:10,marginTop:16}}>
+                <button onClick={()=>setMode("reg-worker")} style={{flex:1,padding:"11px",borderRadius:"var(--rs)",border:"2px solid var(--bdr)",background:"var(--sur)",cursor:"pointer",fontFamily:"inherit",fontWeight:600,fontSize:12,color:"var(--txt2)"}}>
+                  Als Arbeitnehmer
+                </button>
+                <button onClick={()=>setMode("reg-firma")} style={{flex:1,padding:"11px",borderRadius:"var(--rs)",border:"2px solid var(--primary)",background:"#f0fdf4",cursor:"pointer",fontFamily:"inherit",fontWeight:600,fontSize:12,color:"var(--primary)"}}>
+                  Als Firma
+                </button>
+              </div>
+            </Card>
+          )}
+
+          {/* REG FIRMA */}
+          {mode==="reg-firma" && (
+            <Card p={28}>
+              <div style={{display:"flex",alignItems:"center",gap:10,marginBottom:20}}>
+                <button onClick={()=>setMode("login")} style={{background:"none",border:"none",cursor:"pointer",color:"var(--txt2)",fontSize:20,lineHeight:1,padding:0}}>←</button>
+                <div>
+                  <h2 style={{fontWeight:800,fontSize:18}}>{lang==="sq"?"Regjistro Firmën":"Firma registrieren"} — {t.step} {step} {t.of} 2</h2>
+                </div>
+              </div>
+
+              {step===1 ? (
+                <>
+                  <SocRow t={t} label={t.register}/>
+                  <Dvd label={t.or}/>
+                  <div style={{textAlign:"center",marginBottom:16}}>
+                    <div onClick={()=>document.getElementById("lgi").click()} style={{width:72,height:72,borderRadius:14,background:"#f0fdf4",border:"2px dashed #86efac",margin:"0 auto 10px",display:"flex",alignItems:"center",justifyContent:"center",cursor:"pointer",overflow:"hidden"}}>
+                      {logoP?<img src={logoP} style={{width:"100%",height:"100%",objectFit:"cover"}}/>:<BldIcon size={28} color="#16a34a"/>}
+                    </div>
+                    <input id="lgi" type="file" accept="image/*" style={{display:"none"}} onChange={hLogo}/>
+                    <BL onClick={()=>document.getElementById("lgi").click()}>{logoP?t.changeLogo:t.uploadLogo}</BL>
+                  </div>
+                  <FF label={`${t.fcompany} *`} v={fd.name} set={v=>setFd({...fd,name:v})} ph="Ihre Firma GmbH"/>
+                  <FF label={`${t.email} *`} type="email" v={fd.email} set={v=>setFd({...fd,email:v})} ph="firma@email.de"/>
+                  <FF label={`${t.password} *`} type="password" v={fd.password} set={v=>setFd({...fd,password:v})} ph="Min. 6 Zeichen"/>
+                  <BF primary onClick={()=>{
+                    if(!fd.name||!fd.email||!fd.password){toast(t.fillAll,"error");return;}
+                    setStep(2);
+                  }}>{t.next}</BF>
+                </>
+              ):(
+                <>
+                  <SS label={`${t.city} *`} v={fd.city} set={v=>setFd({...fd,city:v})} opts={CITIES}/>
+                  <SS label={`${t.category} *`} v={fd.job} set={v=>setFd({...fd,job:v})} opts={JOBS_DE}/>
+                  <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10}}>
+                    <FF label={lang==="sq"?"Punëtorë":"Mitarbeiter"} type="number" v={fd.workers} set={v=>setFd({...fd,workers:v})} ph="z.B. 15"/>
+                    <FF label="€/Std." type="number" v={fd.rate} set={v=>setFd({...fd,rate:v})} ph="z.B. 45"/>
+                  </div>
+                  <div style={{marginBottom:14}}>
+                    <label style={LS.lbl}>{t.radius}: <span style={{color:"var(--primary)",fontWeight:700}}>{fd.workRadius} km</span></label>
+                    <input type="range" min={20} max={500} value={fd.workRadius} onChange={e=>setFd({...fd,workRadius:+e.target.value})} style={{width:"100%"}}/>
+                    <div style={{display:"flex",justifyContent:"space-between",fontSize:10,color:"var(--txt3)",marginTop:2}}><span>20km</span><span>500km</span></div>
+                  </div>
+                  <div style={{marginBottom:14}}>
+                    <label style={LS.lbl}>{t.addCities}</label>
+                    <div style={{display:"flex",flexWrap:"wrap",gap:5,maxHeight:100,overflowY:"auto",padding:8,background:"var(--bg)",borderRadius:"var(--rs)",border:"1px solid var(--bdr)"}}>
+                      {CITIES.map(c=>{const on=fd.workCities.includes(c);return(
+                        <button key={c} onClick={()=>setFd({...fd,workCities:on?fd.workCities.filter(x=>x!==c):[...fd.workCities,c]})} style={{padding:"3px 9px",borderRadius:50,fontSize:10,fontWeight:600,border:`1.5px solid ${on?"var(--primary)":"var(--bdr)"}`,cursor:"pointer",fontFamily:"inherit",background:on?"var(--primary)":"transparent",color:on?"#fff":"var(--txt2)",transition:"all 0.15s"}}>{c}</button>
+                      );})}
+                    </div>
+                  </div>
+                  <CK label={`${t.meister} — Premium Badge`} v={fd.meister} set={v=>setFd({...fd,meister:v})}/>
+                  {fd.meister&&<IB green>{t.meisterNote}</IB>}
+                  <PlanPick plan={plan} setPlan={setPlan} price={PRICE.firma} t={t} lang={lang}/>
+                  <BF primary onClick={()=>{
+                    if(!fd.name){toast(t.fillAll,"error");return;}
+                    setPending({...fd,logo:logoP,type:"firma"});
+                    setMode("payment");
+                  }}>{t.next}</BF>
+                </>
+              )}
+            </Card>
+          )}
+
+          {/* REG WORKER */}
+          {mode==="reg-worker" && (
+            <Card p={28}>
+              <div style={{display:"flex",alignItems:"center",gap:10,marginBottom:20}}>
+                <button onClick={()=>setMode("login")} style={{background:"none",border:"none",cursor:"pointer",color:"var(--txt2)",fontSize:20,lineHeight:1,padding:0}}>←</button>
+                <h2 style={{fontWeight:800,fontSize:18}}>{lang==="sq"?"Regjistro si Punëtor":"Als Arbeitnehmer registrieren"}</h2>
+              </div>
+              <SocRow t={t} label={t.register}/>
+              <Dvd label={t.or}/>
+              <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10}}>
+                <FF label={`${t.fname} *`} v={wd.name} set={v=>setWd({...wd,name:v})} ph="Vor- und Nachname"/>
+                <FF label={`${t.email} *`} type="email" v={wd.email} set={v=>setWd({...wd,email:v})} ph="email@gmail.com"/>
+              </div>
+              <FF label={`${t.password} *`} type="password" v={wd.password} set={v=>setWd({...wd,password:v})} ph="Min. 6 Zeichen"/>
+              <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10}}>
+                <SS label={t.city} v={wd.city} set={v=>setWd({...wd,city:v})} opts={CITIES}/>
+                <SS label={t.profession} v={wd.profession} set={v=>setWd({...wd,profession:v})} opts={JOBS_DE}/>
+              </div>
+              <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10}}>
+                <FF label={t.experience} v={wd.exp} set={v=>setWd({...wd,exp:v})} ph="z.B. 5 Jahre"/>
+                <FF label="€/Std." type="number" v={wd.rate} set={v=>setWd({...wd,rate:v})} ph="z.B. 18"/>
+              </div>
+              <SS label={`${t.visa} *`} v={wd.visa} set={v=>setWd({...wd,visa:v})} opts={VISAS}/>
+              {wd.visa==="Sonstiges EU – bitte angeben"&&<FF label="Art des Aufenthaltstitels:" v={wd.otherVisa} set={v=>setWd({...wd,otherVisa:v})} ph="..."/>}
+              <SS label={t.housing} v={wd.housing} set={v=>setWd({...wd,housing:v})} opts={["Suche Unterkunft","Habe Unterkunft","Egal"]}/>
+              <SS label={t.availability} v={wd.available} set={v=>setWd({...wd,available:v})} opts={["Sofort","Innerhalb 1 Woche","Innerhalb 2 Wochen","Innerhalb 1 Monats"]}/>
+              {/* PASSPORT */}
+              <div style={{marginBottom:14}}>
+                <label style={LS.lbl}>{t.passport} *</label>
+                <div onClick={()=>document.getElementById("ppi").click()} style={{border:`2px dashed ${passP?"#16a34a":"var(--bdr2)"}`,borderRadius:"var(--rs)",padding:"16px 12px",textAlign:"center",cursor:"pointer",background:passP?"#f0fdf4":"var(--bg)",transition:"all 0.2s"}}>
+                  {passP?(
+                    <div style={{display:"flex",alignItems:"center",justifyContent:"center",gap:10}}>
+                      <img src={passP} style={{height:54,borderRadius:6,border:"1px solid var(--bdr)"}}/>
+                      <div style={{textAlign:"left"}}>
+                        <div style={{fontSize:12,fontWeight:700,color:"#16a34a"}}>Pass hochgeladen</div>
+                        <div style={{fontSize:11,color:"var(--txt3)",marginTop:2}}>Klicken zum Ändern</div>
+                      </div>
+                    </div>
+                  ):(
+                    <>
+                      <PassIcon size={28} color="#9ca3af"/>
+                      <div style={{fontSize:12,fontWeight:600,color:"var(--txt2)",marginTop:6}}>{t.uploadPassport}</div>
+                      <div style={{fontSize:10,color:"var(--txt3)",marginTop:2}}>JPG / PNG</div>
+                    </>
+                  )}
+                </div>
+                <input id="ppi" type="file" accept="image/*" style={{display:"none"}} onChange={hPass}/>
+              </div>
+              <PlanPick plan={plan} setPlan={setPlan} price={PRICE.worker} t={t} lang={lang}/>
+              <BF primary onClick={()=>{
+                if(!wd.name||!wd.email||!wd.password){toast(t.fillAll,"error");return;}
+                if(!passP){toast(lang==="sq"?"Ngarko pasaportën":"Reisepass hochladen","error");return;}
+                const visa=wd.visa==="Sonstiges EU – bitte angeben"?(wd.otherVisa||wd.visa):wd.visa;
+                setPending({...wd,visa,passport:passP,type:"worker"});
+                setMode("payment");
+              }}>{t.next}</BF>
+              <p style={{textAlign:"center",fontSize:13,color:"var(--txt2)",marginTop:14}}>
+                {lang==="sq"?"Ke llogari? ":"Hast du ein Konto? "}<BL onClick={()=>setMode("login")}>{t.login}</BL>
+              </p>
+            </Card>
+          )}
+
+          {/* PAYMENT */}
+          {mode==="payment" && (
+            <Card p={28}>
+              <div style={{display:"flex",alignItems:"center",gap:10,marginBottom:20}}>
+                <button onClick={()=>setMode(pending?.type==="firma"?"reg-firma":"reg-worker")} style={{background:"none",border:"none",cursor:"pointer",color:"var(--txt2)",fontSize:20,lineHeight:1,padding:0}}>←</button>
+                <h2 style={{fontWeight:800,fontSize:18}}>{t.payment}</h2>
+              </div>
+              {/* AMOUNT */}
+              <div style={{textAlign:"center",padding:"20px",background:"linear-gradient(135deg,#f0fdf4,#dcfce7)",border:"1px solid #86efac",borderRadius:"var(--r)",marginBottom:20}}>
+                <div style={{fontSize:11,fontWeight:700,letterSpacing:"0.1em",color:"var(--primary)",textTransform:"uppercase",marginBottom:6}}>
+                  {pending?.type==="firma"?`Firma — ${plan==="monthly"?t.monthly:t.yearly}`:`Arbeitnehmer — ${plan==="monthly"?t.monthly:t.yearly}`}
+                </div>
+                <div style={{fontWeight:900,fontSize:36,color:"var(--primary)"}}>
+                  € {plan==="monthly"?(pending?.type==="firma"?89:15):(pending?.type==="firma"?75:10)}
+                </div>
+                <div style={{fontSize:12,color:"#15803d",marginTop:4}}>/ {plan==="monthly"?(lang==="sq"?"muaj":"Monat"):(lang==="sq"?"vit":"Jahr")}</div>
+              </div>
+              {/* METHODS */}
+              <label style={LS.lbl}>{t.payMethod}</label>
+              <div style={{display:"flex",flexDirection:"column",gap:8,marginBottom:16}}>
+                {[
+                  {id:"bank",label:t.payBank,sub:"IBAN · BIC"},
+                  {id:"card",label:t.payCard,sub:"Visa · Mastercard"},
+                  {id:"paypal",label:"PayPal",sub:"paypal.me/dupunde"},
+                  {id:"ria",label:"Ria Money Transfer",sub:"International"},
+                  {id:"wu",label:"Western Union",sub:"International"},
+                ].map(m=>(
+                  <button key={m.id} onClick={()=>setPayM(m.id)} style={{display:"flex",alignItems:"center",gap:12,padding:"13px 16px",borderRadius:"var(--r)",border:`2px solid ${payM===m.id?"var(--primary)":"var(--bdr)"}`,background:payM===m.id?"#f0fdf4":"var(--sur)",cursor:"pointer",fontFamily:"inherit",transition:"all 0.18s"}}>
+                    <PayIcon type={m.id}/>
+                    <div style={{flex:1,textAlign:"left"}}>
+                      <div style={{fontWeight:700,fontSize:13}}>{m.label}</div>
+                      <div style={{fontSize:11,color:"var(--txt3)",marginTop:1}}>{m.sub}</div>
+                    </div>
+                    {payM===m.id&&<span style={{color:"var(--primary)",fontWeight:800,fontSize:14}}>✓</span>}
+                  </button>
+                ))}
+              </div>
+              {payM==="bank"&&(
+                <div style={{background:"var(--bg)",border:"1px solid var(--bdr)",borderRadius:"var(--rs)",padding:"14px 16px",marginBottom:14}}>
+                  {[[lang==="sq"?"Emri":"Name",t.bankName],["IBAN",t.bankIBAN],["BIC",t.bankBIC],["Ref",`DPN-${(pending?.email||"X").split("@")[0].toUpperCase()}-${Date.now().toString().slice(-5)}`]].map(([k,v])=>(
+                    <div key={k} style={{display:"flex",justifyContent:"space-between",fontSize:11.5,marginBottom:6,gap:8}}>
+                      <span style={{color:"var(--txt2)",fontWeight:500,flexShrink:0}}>{k}:</span>
+                      <span style={{fontWeight:700,fontFamily:"monospace",fontSize:11,background:"#fff",padding:"2px 7px",borderRadius:4,border:"1px solid var(--bdr)"}}>{v}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+              {payM==="paypal"&&<IB blue>PayPal: payments@dupun.de</IB>}
+              {(payM==="ria"||payM==="wu")&&<IB amber>{payM==="ria"?"Ria: Empfänger Dupun Digital GmbH, DE":"Western Union: Dupun Digital, Ref: DPN-PAY"}</IB>}
+              <IB green>{t.payNote}</IB>
+              <BF primary onClick={finishReg}>{lang==="sq"?"Konfirmo & Aktivizo":"Bestätigen & Aktivieren"}</BF>
+              <p style={{textAlign:"center",fontSize:11,color:"var(--txt3)",marginTop:8}}>Demo: direkt ohne echte Zahlung klicken</p>
+            </Card>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function PlanPick({plan,setPlan,price,t,lang}) {
+  return (
+    <div style={{marginBottom:14}}>
+      <label style={LS.lbl}>{t.plans}</label>
+      <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8}}>
+        {[["monthly",`€${price.monthly}/${lang==="sq"?"muaj":"Mo."}`],["yearly",`€${price.yearly}/${lang==="sq"?"muaj":"Mo."} (–20%)`]].map(([k,lbl])=>(
+          <button key={k} onClick={()=>setPlan(k)} style={{padding:"11px 8px",borderRadius:"var(--rs)",border:`2px solid ${plan===k?"var(--primary)":"var(--bdr)"}`,cursor:"pointer",fontFamily:"inherit",fontWeight:600,fontSize:11.5,background:plan===k?"#f0fdf4":"var(--bg)",color:plan===k?"var(--primary)":"var(--txt2)",transition:"all 0.18s",textAlign:"center"}}>
+            <div style={{fontSize:10,marginBottom:2}}>{k==="monthly"?t.monthly:t.yearly}</div>
+            <div style={{fontWeight:800,color:"var(--txt)",fontSize:14}}>{lbl}</div>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/* ══════════════ HOME PAGE ══════════════ */
+function HomePage() {
+  const {user,lang,setLang,db,dbSet,nav,pageData} = useApp();
+  const {t} = useLang();
+  const toast = useToast();
+
+  // SECTION: workers | firms | immo | auto
+  const [mainSec, setMainSec] = useState(pageData?.section||"workers");
+  const [subTab, setSubTab] = useState({
+    workers:"job_seek", firms:"proj_seek", immo:"all", auto:"all"
+  });
+  const [search,setSearch] = useState("");
+  const [fCity,setFCity] = useState("");
+  const [fCat,setFCat] = useState("");
+  const [showPostMenu,setShowPostMenu] = useState(false);
+  const [modal,setModal] = useState(null); // {type, post?, listing?}
+
+  const curSub = subTab[mainSec];
+  const setSub = v => setSubTab(p=>({...p,[mainSec]:v}));
+
+  const isLoggedIn = !!user;
+  const isFirma = user?.type==="firma";
+  const isWorker = user?.type==="worker";
+
+  const userApps = db.applications.filter(a=>a.userId===user?.id);
+  const appliedIds = userApps.map(a=>a.postId);
+
+  /* ── FILTER helpers ── */
+  const fPosts = type => db.posts.filter(p=>{
+    if(p.type!==type) return false;
+    if(p.status!=="approved") return false;
+    const matchCity = !fCity||p.city===fCity;
+    const matchCat = !fCat||(p.category||"")=== fCat;
+    const matchSearch = !search||
+      (p.title||"").toLowerCase().includes(search.toLowerCase())||
+      (p.name||"").toLowerCase().includes(search.toLowerCase())||
+      (p.city||"").toLowerCase().includes(search.toLowerCase());
+    return matchCity&&matchCat&&matchSearch;
+  });
+
+  const fListings = type => db.listings.filter(l=>{
+    if(l.type!==type) return false;
+    if(l.status!=="approved") return false;
+    const matchCity = !fCity||l.city===fCity;
+    const matchSearch = !search||
+      (l.title||"").toLowerCase().includes(search.toLowerCase())||
+      (l.brand||"").toLowerCase().includes(search.toLowerCase())||
+      (l.model||"").toLowerCase().includes(search.toLowerCase())||
+      (l.city||"").toLowerCase().includes(search.toLowerCase());
+    return matchCity&&matchSearch&&(curSub==="all"||(type==="auto"&&l.brand===curSub)||(type==="immo"&&(curSub==="all"||l.subtype===curSub)));
+  });
+
+  /* ── ACTIONS ── */
+  const doApply = post => {
+    if(!isLoggedIn){setModal({type:"login-prompt"});return;}
+    if(isWorker&&post.type==="tender"){toast(t.workerNoTender,"error");return;}
+    if(appliedIds.includes(post.id)){toast(t.alreadyApplied,"error");return;}
+    dbSet(db=>{
+      db.applications.push({id:`a${Date.now()}`,postId:post.id,userId:user.id,date:new Date().toLocaleDateString("de"),status:"pending"});
+      const p=db.posts.find(x=>x.id===post.id);
+      if(p&&!p.applicants.includes(user.id)) p.applicants.push(user.id);
+      return db;
+    });
+    toast(t.appliedOk);
+  };
+
+  const doSave = (id,isListing=false) => {
+    if(!isLoggedIn){toast(t.loginToSave,"info");return;}
+    dbSet(db=>{
+      const arr=isListing?db.listings:db.posts;
+      const p=arr.find(x=>x.id===id);
+      if(!p) return db;
+      p.saved=p.saved?.includes(user.id)?p.saved.filter(x=>x!==user.id):[...(p.saved||[]),user.id];
+      return db;
+    });
+  };
+
+  const isSaved = (id,isListing=false) => {
+    const arr=isListing?db.listings:db.posts;
+    return arr.find(x=>x.id===id)?.saved?.includes(user?.id)||false;
+  };
+
+  const acceptSub = (post,cond) => {
+    if(!isLoggedIn){setModal({type:"login-prompt"});return;}
+    if(appliedIds.includes(post.id)){toast(t.alreadyApplied,"error");return;}
+    dbSet(db=>{
+      db.applications.push({id:`a${Date.now()}`,postId:post.id,userId:user.id,date:new Date().toLocaleDateString("de"),status:"accepted",conditions:cond});
+      const p=db.posts.find(x=>x.id===post.id);
+      if(p&&!p.applicants.includes(user.id)) p.applicants.push(user.id);
+      return db;
+    });
+    toast(t.appliedOk);
+    setModal(null);
+  };
+
+  /* ── POST NEW LISTING ── */
+  const postNew = (d, type) => {
+    if(!isLoggedIn){setModal({type:"login-prompt"});return;}
+    const newPost = {
+      id:`p${Date.now()}`,
+      type,
+      userId:user.id,
+      firmId:isFirma?user.id:null,
+      firmName:isFirma?user.name:null,
+      firmMeister:isFirma?user.meister:false,
+      ...d,
+      applicants:[],
+      saved:[],
+      status:"pending",
+      date:new Date().toLocaleDateString("de"),
+      createdAt:Date.now()
+    };
+    dbSet(db=>{db.posts.unshift(newPost);return db;});
+    toast(t.pendingApproval,"info");
+    setModal(null);
+    setShowPostMenu(false);
+  };
+
+  const postListing = (d, type) => {
+    if(!isLoggedIn){setModal({type:"login-prompt"});return;}
+    const newL = {
+      id:`l${Date.now()}`,
+      type,
+      userId:user.id,
+      ...d,
+      saved:[],
+      status:"pending",
+      date:new Date().toLocaleDateString("de"),
+      createdAt:Date.now()
+    };
+    dbSet(db=>{db.listings.unshift(newL);return db;});
+    toast(t.pendingApproval,"info");
+    setModal(null);
+    setShowPostMenu(false);
+  };
+
+  /* ── SECTIONS CONFIG ── */
+  const SECTIONS = [
+    {key:"workers",icon:<PersonIcon size={18}/>,label:t.cat_workers},
+    {key:"firms",icon:<BriefIcon size={18}/>,label:t.cat_firms},
+    {key:"immo",icon:<HomeIcon size={18}/>,label:t.cat_immo},
+    {key:"auto",icon:<CarIcon size={18}/>,label:t.cat_auto},
+  ];
+
+  const WORKER_TABS = [
+    {k:"job_seek",l:lang==="sq"?"Kërkoj Punë":"Suche Arbeit"},
+    {k:"worker_request",l:lang==="sq"?"Shpallje Firme":"Stellenanzeigen"},
+    ...(isLoggedIn?[
+      {k:"applied",l:lang==="sq"?"Aplikimet":"Bewerbungen"},
+      {k:"saved_w",l:lang==="sq"?"Të ruajtura":"Gespeichert"},
+    ]:[]),
+  ];
+  const FIRM_TABS = [
+    ...(isLoggedIn?[
+      {k:"tenders",l:"Tender / Aufträge"},
+      {k:"subcontract",l:lang==="sq"?"Nënkontraktorë":"Subunternehmer"},
+      {k:"proj_seek",l:lang==="sq"?"Kërkoj Projekte":"Suche Projekte"},
+      {k:"my-posts",l:lang==="sq"?"Shpalljet e mia":"Meine Inserate"},
+    ]:[
+      {k:"proj_seek",l:lang==="sq"?"Kërkoj Projekte":"Suche Projekte"},
+    ]),
+  ];
+
+  const POST_OPTS = [
+    {key:"job_seek",icon:<PersonIcon size={18}/>,label:t.postJobSeek,show:!isLoggedIn||isWorker},
+    {key:"proj_seek",icon:<BriefIcon size={18}/>,label:t.postProjSeek,show:!isLoggedIn||isFirma},
+    {key:"immo_sell",icon:<HomeIcon size={18}/>,label:t.postImmoSell,show:true},
+    {key:"auto_sell",icon:<CarIcon size={18}/>,label:t.postAutoSell,show:true},
+  ].filter(o=>o.show);
+
+  /* ── RENDER ── */
+  const showFilters = !["applied","saved_w","my-posts"].includes(curSub);
+
+  return (
+    <div style={{minHeight:"100vh",background:"var(--bg)",paddingBottom:80}}>
+
+      {/* ═══ STICKY HEADER — dark ═══ */}
+      <header style={{position:"sticky",top:0,zIndex:200,background:"#111827",boxShadow:"0 2px 20px rgba(0,0,0,0.35)"}}>
+        <div style={{height:"var(--nav-h)",padding:"0 16px",display:"flex",alignItems:"center",gap:12}}>
+          {/* LOGO */}
+          <button onClick={()=>{setMainSec("workers");setSub("job_seek");setSearch("");}} style={{background:"none",border:"none",cursor:"pointer",padding:0,flexShrink:0}}>
+            <span style={{fontWeight:900,fontSize:22,color:"#fff",letterSpacing:"-0.04em",fontFamily:"Inter,system-ui",lineHeight:1}}>dupun<span style={{color:"#16a34a"}}>.de</span></span>
+          </button>
+          {/* SEARCH */}
+          <div style={{flex:1,position:"relative",maxWidth:500,margin:"0 auto"}}>
+            <SearchIcon size={15} color="#6b7280" style={{position:"absolute",left:12,top:"50%",transform:"translateY(-50%)",pointerEvents:"none"}}/>
+            <input
+              value={search}
+              onChange={e=>setSearch(e.target.value)}
+              placeholder={t.search}
+              style={{...LS.inp,paddingLeft:36,background:"#1f2937",borderRadius:50,height:38,fontSize:13,border:"1.5px solid #374151",color:"#f9fafb"}}
+            />
+            {search&&<button onClick={()=>setSearch("")} style={{position:"absolute",right:10,top:"50%",transform:"translateY(-50%)",background:"none",border:"none",cursor:"pointer",color:"#9ca3af",fontSize:17,lineHeight:1}}>×</button>}
+          </div>
+          {/* RIGHT */}
+          <div style={{display:"flex",alignItems:"center",gap:8,flexShrink:0}}>
+            <LangSw lang={lang} setLang={setLang} dark/>
+            {isLoggedIn ? (
+              <UserAvatarBtn user={user}/>
+            ):(
+              <button onClick={()=>nav("auth")} style={{padding:"6px 14px",borderRadius:50,background:"#16a34a",border:"none",color:"#fff",fontFamily:"inherit",fontWeight:700,fontSize:12,cursor:"pointer",whiteSpace:"nowrap"}}>{t.login}</button>
+            )}
+          </div>
+        </div>
+      </header>
+
+      <div style={{maxWidth:1000,margin:"0 auto",padding:"16px 14px 20px"}}>
+
+        {/* SUB TABS for workers & firms */}
+        {(mainSec==="workers"||mainSec==="firms")&&(
+          <div style={{display:"flex",gap:6,overflowX:"auto",scrollbarWidth:"none",marginBottom:14,paddingBottom:2}}>
+            {(mainSec==="workers"?WORKER_TABS:FIRM_TABS).map(tb=>(
+              <button key={tb.k} onClick={()=>setSub(tb.k)} style={{padding:"6px 14px",borderRadius:50,border:`1.5px solid ${curSub===tb.k?"var(--primary)":"var(--bdr)"}`,background:curSub===tb.k?"var(--primary)":"var(--sur)",color:curSub===tb.k?"#fff":"var(--txt2)",fontSize:12,fontWeight:600,cursor:"pointer",fontFamily:"inherit",whiteSpace:"nowrap",flexShrink:0,transition:"all 0.18s"}}>
+                {tb.l}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {/* FILTER ROW */}
+        {showFilters&&(
+          <div style={{display:"flex",gap:8,marginBottom:14,flexWrap:"wrap"}}>
+            <select value={fCity} onChange={e=>setFCity(e.target.value)} style={{...LS.inp,width:"auto",minWidth:130,height:38,fontSize:12}}>
+              <option value="">{t.allCities}</option>
+              {CITIES.map(c=><option key={c}>{c}</option>)}
+            </select>
+            {(mainSec==="workers"||mainSec==="firms")&&(
+              <select value={fCat} onChange={e=>setFCat(e.target.value)} style={{...LS.inp,width:"auto",minWidth:140,height:38,fontSize:12}}>
+                <option value="">{t.allCats}</option>
+                {JOBS_DE.map(j=><option key={j}>{j}</option>)}
+              </select>
+            )}
+            {mainSec==="immo"&&(
+              <div style={{display:"flex",gap:6,overflowX:"auto",scrollbarWidth:"none"}}>
+                {["all",...IMMO_TYPES.slice(0,5)].map(tp=>(
+                  <button key={tp} onClick={()=>setSub(tp)} style={{padding:"6px 12px",borderRadius:50,border:`1.5px solid ${curSub===tp?"var(--primary)":"var(--bdr)"}`,background:curSub===tp?"var(--primary)":"var(--sur)",color:curSub===tp?"#fff":"var(--txt2)",fontSize:11.5,fontWeight:600,cursor:"pointer",fontFamily:"inherit",whiteSpace:"nowrap",flexShrink:0,height:38,transition:"all 0.18s"}}>
+                    {tp==="all"?t.all:tp}
+                  </button>
+                ))}
+              </div>
+            )}
+            {mainSec==="auto"&&(
+              <div style={{display:"flex",gap:6,overflowX:"auto",scrollbarWidth:"none"}}>
+                {["all",...CAR_BRANDS.slice(0,8)].map(br=>(
+                  <button key={br} onClick={()=>setSub(br)} style={{padding:"6px 12px",borderRadius:50,border:`1.5px solid ${curSub===br?"var(--primary)":"var(--bdr)"}`,background:curSub===br?"var(--primary)":"var(--sur)",color:curSub===br?"#fff":"var(--txt2)",fontSize:11.5,fontWeight:600,cursor:"pointer",fontFamily:"inherit",whiteSpace:"nowrap",flexShrink:0,height:38,transition:"all 0.18s"}}>
+                    {br==="all"?t.all:br}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* ═══ CONTENT ═══ */}
+
+        {/* IMMO */}
+        {mainSec==="immo"&&(
+          <Grid>{fListings("immo").length===0?<Nil t={t}/>:fListings("immo").map(l=>(
+            <ImmoCard key={l.id} listing={l} t={t} lang={lang}
+              saved={isSaved(l.id,true)}
+              onSave={()=>doSave(l.id,true)}
+              onClick={()=>nav("listing-detail",{listing:l,type:"immo"})}
+            />
+          ))}</Grid>
+        )}
+
+        {/* AUTO */}
+        {mainSec==="auto"&&(
+          <Grid>{fListings("auto").length===0?<Nil t={t}/>:fListings("auto").map(l=>(
+            <AutoCard key={l.id} listing={l} t={t} lang={lang}
+              saved={isSaved(l.id,true)}
+              onSave={()=>doSave(l.id,true)}
+              onClick={()=>nav("listing-detail",{listing:l,type:"auto"})}
+            />
+          ))}</Grid>
+        )}
+
+        {/* WORKERS — job_seek */}
+        {mainSec==="workers"&&curSub==="job_seek"&&(
+          <Grid>{fPosts("job_seek").length===0?<Nil t={t}/>:fPosts("job_seek").map(p=>(
+            <JobSeekCard key={p.id} post={p} t={t} lang={lang}
+              saved={isSaved(p.id)}
+              onSave={()=>doSave(p.id)}
+              isFirma={isFirma}
+              onClick={()=>setModal({type:"view-job-seek",post:p})}
+            />
+          ))}</Grid>
+        )}
+
+        {/* WORKERS — worker_request */}
+        {mainSec==="workers"&&curSub==="worker_request"&&(
+          <Grid>{fPosts("worker_request").length===0?<Nil t={t}/>:fPosts("worker_request").map(p=>(
+            <PostCard key={p.id} post={p} t={t} lang={lang}
+              applied={appliedIds.includes(p.id)}
+              saved={isSaved(p.id)}
+              onApply={()=>doApply(p)}
+              onSave={()=>doSave(p.id)}
+              onClick={()=>setModal({type:"view-post",post:p})}
+              isFirma={isFirma} isWorker={isWorker} isLoggedIn={isLoggedIn}
+            />
+          ))}</Grid>
+        )}
+
+        {/* WORKERS — applied */}
+        {mainSec==="workers"&&curSub==="applied"&&(
+          <div style={{display:"flex",flexDirection:"column",gap:10}}>
+            {userApps.length===0?<Nil t={t}/>:userApps.map(app=>{
+              const post=db.posts.find(p=>p.id===app.postId); if(!post) return null;
+              return(
+                <Card key={app.id} p="14px 16px" style={{display:"flex",alignItems:"center",gap:12,flexWrap:"wrap"}}>
+                  <div style={{flex:1,minWidth:150}}>
+                    <div style={{fontWeight:700,fontSize:13}}>{post.title}</div>
+                    <div style={{fontSize:11,color:"var(--txt2)",marginTop:2}}>📍 {post.city} · {app.date}</div>
+                  </div>
+                  <StatusBadge status="approved" label={t.approvedLabel}/>
+                  <Btn ghost sm onClick={()=>setModal({type:"view-post",post})}>{t.view}</Btn>
+                </Card>
+              );
+            })}
+          </div>
+        )}
+
+        {/* WORKERS — saved */}
+        {mainSec==="workers"&&curSub==="saved_w"&&(
+          <Grid>{db.posts.filter(p=>p.saved?.includes(user?.id)).length===0?<Nil t={t}/>:db.posts.filter(p=>p.saved?.includes(user?.id)).map(p=>(
+            <PostCard key={p.id} post={p} t={t} lang={lang}
+              applied={appliedIds.includes(p.id)} saved={true}
+              onApply={()=>doApply(p)} onSave={()=>doSave(p.id)}
+              onClick={()=>setModal({type:"view-post",post:p})}
+              isFirma={isFirma} isWorker={isWorker} isLoggedIn={isLoggedIn}
+            />
+          ))}</Grid>
+        )}
+
+        {/* FIRMS — tenders */}
+        {mainSec==="firms"&&curSub==="tenders"&&(
+          <>
+            {fPosts("tender").length>0&&<IB amber style={{marginBottom:12}}>{t.tenderInfo}</IB>}
+            <Grid>{fPosts("tender").length===0?<Nil t={t}/>:fPosts("tender").map(p=>(
+              <PostCard key={p.id} post={p} t={t} lang={lang}
+                applied={appliedIds.includes(p.id)} saved={isSaved(p.id)}
+                onApply={()=>doApply(p)} onSave={()=>doSave(p.id)}
+                onClick={()=>setModal({type:"view-tender",post:p})}
+                isFirma={isFirma} isWorker={isWorker} isLoggedIn={isLoggedIn}
+              />
+            ))}</Grid>
+          </>
+        )}
+
+        {/* FIRMS — subcontract */}
+        {mainSec==="firms"&&curSub==="subcontract"&&(
+          <Grid>{fPosts("subcontract").length===0?<Nil t={t}/>:fPosts("subcontract").map(p=>(
+            <PostCard key={p.id} post={p} t={t} lang={lang}
+              applied={appliedIds.includes(p.id)} saved={isSaved(p.id)}
+              onApply={isFirma?()=>setModal({type:"accept-sub",post:p}):undefined}
+              onSave={()=>doSave(p.id)}
+              onClick={()=>setModal({type:"view-post",post:p})}
+              isFirma={isFirma} isWorker={isWorker} isLoggedIn={isLoggedIn}
+            />
+          ))}</Grid>
+        )}
+
+        {/* FIRMS — proj_seek */}
+        {mainSec==="firms"&&curSub==="proj_seek"&&(
+          <Grid>{fPosts("proj_seek").length===0?<Nil t={t}/>:fPosts("proj_seek").map(p=>(
+            <ProjSeekCard key={p.id} post={p} t={t} lang={lang}
+              saved={isSaved(p.id)} onSave={()=>doSave(p.id)}
+              onClick={()=>setModal({type:"view-post",post:p})}
+            />
+          ))}</Grid>
+        )}
+
+        {/* FIRMS — my posts */}
+        {mainSec==="firms"&&curSub==="my-posts"&&(
+          <MyPostsList db={db} user={user} t={t} lang={lang}
+            onView={p=>setModal({type:"view-post",post:p})}
+            onNew={()=>setShowPostMenu(true)}
+          />
+        )}
+      </div>
+
+      {/* ═══ FLOATING ADD BUTTON ═══ */}
+      <div style={{position:"fixed",right:18,bottom:74,zIndex:150}}>
+        <div style={{position:"relative"}}>
+          <button onClick={()=>setShowPostMenu(!showPostMenu)} style={{width:52,height:52,borderRadius:"50%",background:"var(--primary)",border:"none",cursor:"pointer",color:"#fff",fontSize:24,fontWeight:400,display:"flex",alignItems:"center",justifyContent:"center",boxShadow:"0 4px 20px rgba(22,163,74,0.4)",transition:"all 0.18s",transform:showPostMenu?"rotate(45deg)":"none"}}>
+            +
+          </button>
+          {showPostMenu&&(
+            <div style={{position:"absolute",right:0,bottom:60,background:"var(--sur)",borderRadius:"var(--rl)",boxShadow:"var(--sh-xl)",border:"1px solid var(--bdr)",minWidth:230,overflow:"hidden",animation:"scaleIn 0.18s ease"}}>
+              <div style={{padding:"10px 14px",borderBottom:"1px solid var(--bdr)",fontSize:11,fontWeight:700,color:"var(--txt2)",letterSpacing:"0.07em",textTransform:"uppercase"}}>{t.whatToPost}</div>
+              {POST_OPTS.map(o=>(
+                <button key={o.key} onClick={()=>{
+                  if(!isLoggedIn){setShowPostMenu(false);setModal({type:"login-prompt"});return;}
+                  setShowPostMenu(false);
+                  setModal({type:`post-${o.key}`});
+                }} style={{width:"100%",padding:"12px 14px",border:"none",background:"transparent",textAlign:"left",fontSize:13,fontWeight:600,color:"var(--txt)",cursor:"pointer",fontFamily:"inherit",borderTop:"1px solid var(--bdr)",display:"flex",alignItems:"center",gap:10,transition:"background 0.15s"}} onMouseEnter={e=>e.currentTarget.style.background="var(--bg)"} onMouseLeave={e=>e.currentTarget.style.background="transparent"}>
+                  <span style={{color:"var(--primary)"}}>{o.icon}</span>{o.label}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* ═══ BOTTOM NAVIGATION ═══ */}
+      <nav style={{position:"fixed",bottom:0,left:0,right:0,height:"var(--bottom-h)",background:"rgba(255,255,255,0.97)",backdropFilter:"blur(20px)",borderTop:"1px solid var(--bdr)",display:"flex",alignItems:"center",zIndex:100}}>
+        {[
+          {key:"workers",icon:<PersonIcon size={20}/>,label:t.cat_workers},
+          {key:"firms",icon:<BriefIcon size={20}/>,label:t.cat_firms},
+          {key:"immo",icon:<HomeIcon size={20}/>,label:t.cat_immo},
+          {key:"auto",icon:<CarIcon size={20}/>,label:t.cat_auto},
+          {key:"__profile",icon:<UserIcon size={20}/>,label:isLoggedIn?t.myProfile:t.login},
+        ].map(s=>(
+          <button key={s.key} onClick={()=>{
+            if(s.key==="__profile"){
+              if(isLoggedIn) nav("profile");
+              else nav("auth");
+            } else {
+              setMainSec(s.key);
+              setSearch("");setFCity("");setFCat("");
+            }
+          }} style={{flex:1,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",gap:3,border:"none",background:"transparent",cursor:"pointer",fontFamily:"inherit",padding:"8px 4px"}}>
+            <span style={{color:mainSec===s.key?"var(--primary)":"var(--txt3)",transition:"color 0.18s"}}>{s.icon}</span>
+            <span style={{fontSize:9,fontWeight:700,color:mainSec===s.key?"var(--primary)":"var(--txt3)",letterSpacing:"0.04em",textTransform:"uppercase"}}>{s.label}</span>
+          </button>
+        ))}
+      </nav>
+
+      {/* ═══ MODALS ═══ */}
+      {modal?.type==="login-prompt"&&(
+        <Modal onClose={()=>setModal(null)}>
+          <div style={{textAlign:"center",padding:"10px 0 20px"}}>
+            <LockIcon size={40} color="#16a34a" style={{margin:"0 auto 16px"}}/>
+            <h3 style={{fontWeight:800,fontSize:18,marginBottom:8}}>{lang==="sq"?"Kyçu për të vazhduar":"Anmelden um fortzufahren"}</h3>
+            <p style={{color:"var(--txt2)",fontSize:13,lineHeight:1.6,marginBottom:24}}>{t.loginToContact}</p>
+            <BF primary onClick={()=>{setModal(null);nav("auth");}}>{t.login}</BF>
+          </div>
+        </Modal>
+      )}
+      {modal?.type==="view-post"&&modal.post&&<ViewPostModal post={modal.post} onClose={()=>setModal(null)} t={t} lang={lang} applied={appliedIds.includes(modal.post.id)} saved={isSaved(modal.post.id)} onApply={()=>{doApply(modal.post);}} onSave={()=>doSave(modal.post.id)} isFirma={isFirma} isLoggedIn={isLoggedIn} onAcceptSub={()=>setModal({type:"accept-sub",post:modal.post})}/>}
+      {modal?.type==="view-tender"&&modal.post&&<TenderModal post={modal.post} onClose={()=>setModal(null)} t={t} lang={lang} applied={appliedIds.includes(modal.post.id)} saved={isSaved(modal.post.id)} onApply={()=>{doApply(modal.post);}} onSave={()=>doSave(modal.post.id)} isLoggedIn={isLoggedIn}/>}
+      {modal?.type==="view-job-seek"&&modal.post&&<JobSeekModal post={modal.post} onClose={()=>setModal(null)} t={t} lang={lang} isFirma={isFirma} isLoggedIn={isLoggedIn}/>}
+      {modal?.type==="accept-sub"&&modal.post&&<AccSubModal post={modal.post} onClose={()=>setModal(null)} t={t} lang={lang} onAccept={c=>acceptSub(modal.post,c)}/>}
+      {modal?.type==="post-job_seek"&&<PostJobSeekModal onClose={()=>setModal(null)} onSubmit={d=>postNew(d,"job_seek")} t={t} lang={lang} user={user}/>}
+      {modal?.type==="post-proj_seek"&&<PostProjSeekModal onClose={()=>setModal(null)} onSubmit={d=>postNew(d,"proj_seek")} t={t} lang={lang} user={user}/>}
+      {modal?.type==="post-immo_sell"&&<PostImmoModal onClose={()=>setModal(null)} onSubmit={d=>postListing(d,"immo")} t={t} lang={lang}/>}
+      {modal?.type==="post-auto_sell"&&<PostAutoModal onClose={()=>setModal(null)} onSubmit={d=>postListing(d,"auto")} t={t} lang={lang}/>}
+      {showPostMenu&&<div style={{position:"fixed",inset:0,zIndex:140}} onClick={()=>setShowPostMenu(false)}/>}
+    </div>
+  );
+}
+
+/* ══════════════ LISTING DETAIL PAGE ══════════════ */
+function ListingDetailPage() {
+  const {nav,pageData,user,db,dbSet,lang} = useApp();
+  const {t} = useLang();
+  const toast = useToast();
+  const {listing, type} = pageData||{};
+  const [photoIdx,setPhotoIdx] = useState(0);
+  const isLoggedIn = !!user;
+
+  if(!listing) { nav("home"); return null; }
+
+  const photos = listing.photos?.length>0 ? listing.photos : ["https://images.unsplash.com/photo-1487958449943-2429e8be8625?w=800&q=75"];
+
+  const doSave = () => {
+    if(!isLoggedIn){toast(t.loginToSave,"info");return;}
+    dbSet(db=>{
+      const p=db.listings.find(x=>x.id===listing.id);
+      if(!p) return db;
+      p.saved=p.saved?.includes(user.id)?p.saved.filter(x=>x!==user.id):[...(p.saved||[]),user.id];
+      return db;
+    });
+  };
+  const isSaved = db.listings.find(x=>x.id===listing.id)?.saved?.includes(user?.id)||false;
+
+  return (
+    <div style={{minHeight:"100vh",background:"var(--bg)"}}>
+      {/* HEADER */}
+      <header style={{height:"var(--nav-h)",padding:"0 16px",display:"flex",alignItems:"center",justifyContent:"space-between",background:"#111827",position:"sticky",top:0,zIndex:100,boxShadow:"0 2px 20px rgba(0,0,0,0.3)"}}>
+        <button onClick={()=>nav("home",{section:type==="immo"?"immo":"auto"})} style={{display:"flex",alignItems:"center",gap:8,background:"none",border:"none",cursor:"pointer",color:"#d1d5db",fontFamily:"inherit",fontSize:13,fontWeight:600}}>
+          <ArrowLeftIcon size={18} color="#9ca3af"/>{lang==="sq"?"Kthehu":"Zurück"}
+        </button>
+        <button onClick={doSave} style={{background:"#1f2937",border:"1.5px solid #374151",borderRadius:"50%",width:36,height:36,cursor:"pointer",color:isSaved?"#f87171":"#9ca3af",fontSize:18,display:"flex",alignItems:"center",justifyContent:"center",transition:"all 0.18s"}}>
+          {isSaved?"♥":"♡"}
+        </button>
+      </header>
+
+      <div style={{maxWidth:800,margin:"0 auto",padding:"0 0 80px"}}>
+        {/* PHOTO GALLERY */}
+        <div style={{position:"relative",background:"#000",aspectRatio:"16/9",maxHeight:420,overflow:"hidden"}}>
+          <img src={photos[photoIdx]} alt="" style={{width:"100%",height:"100%",objectFit:"cover"}}/>
+          {photos.length>1&&(
+            <>
+              <button onClick={()=>setPhotoIdx((photoIdx-1+photos.length)%photos.length)} style={{position:"absolute",left:10,top:"50%",transform:"translateY(-50%)",width:36,height:36,borderRadius:"50%",background:"rgba(0,0,0,0.5)",border:"none",cursor:"pointer",color:"#fff",fontSize:18,display:"flex",alignItems:"center",justifyContent:"center"}}>‹</button>
+              <button onClick={()=>setPhotoIdx((photoIdx+1)%photos.length)} style={{position:"absolute",right:10,top:"50%",transform:"translateY(-50%)",width:36,height:36,borderRadius:"50%",background:"rgba(0,0,0,0.5)",border:"none",cursor:"pointer",color:"#fff",fontSize:18,display:"flex",alignItems:"center",justifyContent:"center"}}>›</button>
+              <div style={{position:"absolute",bottom:10,left:"50%",transform:"translateX(-50%)",display:"flex",gap:5}}>
+                {photos.map((_,i)=><div key={i} onClick={()=>setPhotoIdx(i)} style={{width:i===photoIdx?20:7,height:7,borderRadius:50,background:"rgba(255,255,255,0.9)",cursor:"pointer",transition:"width 0.2s"}}/>)}
+              </div>
+            </>
+          )}
+          {listing.featured&&<div style={{position:"absolute",top:12,left:12,padding:"4px 10px",borderRadius:50,background:"rgba(22,163,74,0.85)",fontSize:10,fontWeight:700,color:"#fff",letterSpacing:"0.05em"}}>{t.featured}</div>}
+        </div>
+
+        {/* THUMBNAILS */}
+        {photos.length>1&&(
+          <div style={{display:"flex",gap:6,padding:"10px 14px",overflowX:"auto",scrollbarWidth:"none"}}>
+            {photos.map((p,i)=>(
+              <div key={i} onClick={()=>setPhotoIdx(i)} style={{width:70,height:52,flexShrink:0,borderRadius:"var(--rs)",overflow:"hidden",cursor:"pointer",border:`2px solid ${i===photoIdx?"var(--primary)":"transparent"}`,transition:"border-color 0.18s"}}>
+                <img src={p} alt="" style={{width:"100%",height:"100%",objectFit:"cover"}}/>
+              </div>
+            ))}
+          </div>
+        )}
+
+        <div style={{padding:"16px 16px 0"}}>
+          {/* TITLE + PRICE */}
+          <div style={{marginBottom:16}}>
+            {type==="immo"&&<div style={{display:"inline-block",padding:"3px 10px",borderRadius:50,background:"#dcfce7",color:"var(--primary)",fontSize:11,fontWeight:700,marginBottom:8}}>{listing.subtype}</div>}
+            {type==="auto"&&<div style={{display:"inline-block",padding:"3px 10px",borderRadius:50,background:"#dcfce7",color:"var(--primary)",fontSize:11,fontWeight:700,marginBottom:8}}>{listing.brand} · {listing.year}</div>}
+            <h1 style={{fontSize:20,fontWeight:800,marginBottom:8,lineHeight:1.3}}>{listing.title||`${listing.brand} ${listing.model}`}</h1>
+            <div style={{fontSize:24,fontWeight:900,color:"var(--primary)"}}>{listing.price}</div>
+            <div style={{fontSize:13,color:"var(--txt2)",marginTop:4,display:"flex",alignItems:"center",gap:5}}>
+              <LocationIcon size={14} color="#9ca3af"/> {listing.city}
+            </div>
+          </div>
+
+          {/* DETAILS GRID */}
+          {type==="immo"&&(
+            <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(120px,1fr))",gap:8,marginBottom:16}}>
+              {[[lang==="sq"?"Sipërfaqja":"Fläche",listing.area],[lang==="sq"?"Dhoma":"Zimmer",listing.rooms>0?`${listing.rooms} Zi.`:"—"],lang==="sq"?"Kati":"Etage",listing.floor!==undefined?(listing.floor===0?"EG":`${listing.floor}.OG`):"—",listing.heating,listing.availableFrom,listing.furnished&&(lang==="sq"?"Mobiluar":"Möbliert"),listing.parking&&(lang==="sq"?"Parking":"Stellplatz")].filter(Boolean).map((v,i)=>typeof v==="string"?<InfoChip key={i} val={v}/>:<InfoChip key={i} label={v[0]} val={v[1]}/>)}
+            </div>
+          )}
+          {type==="auto"&&(
+            <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(120px,1fr))",gap:8,marginBottom:16}}>
+              {[[lang==="sq"?"Km":"Km",`${listing.km?.toLocaleString()} km`],[lang==="sq"?"Karburanti":"Kraftstoff",listing.fuel],["Getriebe",listing.transmission],[lang==="sq"?"Ngjyra":"Farbe",listing.color],[lang==="sq"?"Dyert":"Türen",`${listing.doors}`],["PS/kW",listing.power],[lang==="sq"?"Gjendja":"Zustand",listing.condition],[lang==="sq"?"Regjistrimi":"Erstzulassung",listing.firstReg]].filter(([,v])=>v).map(([k,v],i)=><InfoChip key={i} label={k} val={v}/>)}
+            </div>
+          )}
+
+          {/* DESCRIPTION */}
+          {listing.desc&&(
+            <div style={{marginBottom:16}}>
+              <h3 style={{fontWeight:700,fontSize:14,marginBottom:8}}>{t.description}</h3>
+              <p style={{fontSize:13,color:"var(--txt2)",lineHeight:1.7}}>{listing.desc}</p>
+            </div>
+          )}
+
+          {/* CONTACT CARD */}
+          <div style={{background:"var(--sur)",border:"1px solid var(--bdr)",borderRadius:"var(--r)",padding:"16px",marginBottom:16}}>
+            <h3 style={{fontWeight:700,fontSize:14,marginBottom:12}}>{lang==="sq"?"Kontakti":"Kontakt"}</h3>
+            {isLoggedIn ? (
+              <div style={{display:"flex",flexDirection:"column",gap:8}}>
+                {listing.contact&&(
+                  <a href={`tel:${listing.contact}`} style={{display:"flex",alignItems:"center",gap:10,padding:"11px 14px",borderRadius:"var(--rs)",background:"#f0fdf4",border:"1px solid #86efac",textDecoration:"none"}}>
+                    <PhoneIcon size={16} color="#16a34a"/>
+                    <span style={{fontWeight:600,fontSize:13,color:"var(--primary)"}}>{listing.contact}</span>
+                  </a>
+                )}
+                {listing.email&&(
+                  <a href={`mailto:${listing.email}`} style={{display:"flex",alignItems:"center",gap:10,padding:"11px 14px",borderRadius:"var(--rs)",background:"var(--bg)",border:"1px solid var(--bdr)",textDecoration:"none"}}>
+                    <MailIcon size={16} color="#6b7280"/>
+                    <span style={{fontWeight:600,fontSize:13,color:"var(--txt2)"}}>{listing.email}</span>
+                  </a>
+                )}
+                {listing.contact&&(
+                  <a href={`https://wa.me/${listing.contact?.replace(/\D/g,"")}`} target="_blank" rel="noreferrer" style={{display:"flex",alignItems:"center",gap:10,padding:"11px 14px",borderRadius:"var(--rs)",background:"#f0fdf4",border:"1px solid #86efac",textDecoration:"none"}}>
+                    <WaIcon size={16}/>
+                    <span style={{fontWeight:600,fontSize:13,color:"var(--primary)"}}>WhatsApp</span>
+                  </a>
+                )}
+              </div>
+            ):(
+              <div style={{position:"relative"}}>
+                <div style={{filter:"blur(5px)",pointerEvents:"none",userSelect:"none"}}>
+                  <div style={{padding:"11px 14px",borderRadius:"var(--rs)",background:"#f0fdf4",border:"1px solid #86efac",fontSize:13,fontWeight:600,color:"var(--primary)",marginBottom:8}}>+49 176 *** **** (Telefon)</div>
+                  <div style={{padding:"11px 14px",borderRadius:"var(--rs)",background:"var(--bg)",border:"1px solid var(--bdr)",fontSize:13,fontWeight:600,color:"var(--txt2)"}}>seller@email.de</div>
+                </div>
+                <div style={{position:"absolute",inset:0,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",background:"rgba(255,255,255,0.7)",borderRadius:"var(--rs)"}}>
+                  <LockIcon size={20} color="#16a34a"/>
+                  <p style={{fontSize:12,fontWeight:600,color:"var(--txt2)",marginTop:6,marginBottom:10,textAlign:"center"}}>{t.unlock_contact}</p>
+                  <Btn primary sm onClick={()=>nav("auth")}>{t.login}</Btn>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function InfoChip({label,val}) {
+  return (
+    <div style={{background:"var(--bg)",borderRadius:"var(--rs)",padding:"10px 12px",border:"1px solid var(--bdr)"}}>
+      {label&&<div style={{fontSize:10,color:"var(--txt3)",fontWeight:600,textTransform:"uppercase",letterSpacing:"0.06em",marginBottom:3}}>{label}</div>}
+      <div style={{fontWeight:700,fontSize:12}}>{val}</div>
+    </div>
+  );
+}
+
+/* ══════════════ CARDS ══════════════ */
+function ImmoCard({listing,t,lang,saved,onSave,onClick}) {
+  const [heartAnim,setHeartAnim] = useState(false);
+  const isRent = listing.subtype?.includes("Miete");
+  const isNew = listing.createdAt && (Date.now()-listing.createdAt) < 3*86400000;
+  const photo = listing.photos?.[0]||"https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?w=600&q=70";
+  return (
+    <div className="card-hover" style={{background:"var(--sur)",borderRadius:"var(--r)",overflow:"hidden",cursor:"pointer",border:"1px solid var(--bdr)",boxShadow:"var(--sh-xs)"}} onClick={onClick}>
+      <div style={{position:"relative",aspectRatio:"4/3",overflow:"hidden",background:"#f3f4f6"}}>
+        <img src={photo} alt="" style={{width:"100%",height:"100%",objectFit:"cover"}} loading="lazy"/>
+        <div style={{position:"absolute",top:10,left:10,display:"flex",gap:5,flexWrap:"wrap"}}>
+          <span style={{padding:"3px 9px",borderRadius:50,background:isRent?"rgba(37,99,235,0.82)":"rgba(22,163,74,0.82)",fontSize:10,fontWeight:700,color:"#fff"}}>{listing.subtype}</span>
+          {listing.featured&&<span style={{padding:"3px 9px",borderRadius:50,background:"rgba(217,119,6,0.85)",fontSize:9.5,fontWeight:700,color:"#fff"}}>★ Featured</span>}
+          {isNew&&<span style={{padding:"3px 9px",borderRadius:50,background:"rgba(22,163,74,0.85)",fontSize:9.5,fontWeight:700,color:"#fff"}}>Neu</span>}
+        </div>
+        <button onClick={e=>{e.stopPropagation();setHeartAnim(true);setTimeout(()=>setHeartAnim(false),400);onSave();}} style={{position:"absolute",top:8,right:8,width:30,height:30,borderRadius:"50%",background:"rgba(255,255,255,0.92)",border:"none",cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",color:saved?"#dc2626":"#9ca3af",fontSize:16,transition:"transform 0.2s",transform:heartAnim?"scale(1.4)":"scale(1)"}}>
+          {saved?"♥":"♡"}
+        </button>
+        {listing.photos?.length>1&&<div style={{position:"absolute",bottom:8,right:8,background:"rgba(0,0,0,0.55)",borderRadius:50,padding:"2px 8px",fontSize:10,color:"#fff",fontWeight:600,display:"flex",alignItems:"center",gap:3}}><CameraIcon size={10} color="#fff"/> {listing.photos.length}</div>}
+      </div>
+      <div style={{padding:"12px 14px"}}>
+        <div style={{fontWeight:900,fontSize:17,color:"var(--primary)",marginBottom:4}}>{listing.price}</div>
+        <div style={{fontWeight:700,fontSize:13,lineHeight:1.35,marginBottom:6,color:"var(--txt)"}}>{listing.title}</div>
+        <div style={{display:"flex",gap:10,color:"var(--txt2)",fontSize:12,flexWrap:"wrap"}}>
+          <span style={{display:"flex",alignItems:"center",gap:3}}><LocationIcon size={12} color="#9ca3af"/> {listing.city}</span>
+          {listing.area&&<span>{listing.area}</span>}
+          {listing.rooms>0&&<span>{listing.rooms} Zi.</span>}
+          {listing.furnished&&<span style={{color:"var(--primary)",fontWeight:600}}>Möbliert</span>}
+        </div>
+        <div style={{fontSize:10,color:"var(--txt3)",marginTop:5}}>{timeAgo(listing.createdAt,lang)}</div>
+      </div>
+    </div>
+  );
+}
+
+function AutoCard({listing,t,lang,saved,onSave,onClick}) {
+  const [heartAnim,setHeartAnim] = useState(false);
+  const isNew = listing.createdAt && (Date.now()-listing.createdAt) < 3*86400000;
+  const photo = listing.photos?.[0]||"https://images.unsplash.com/photo-1555215695-3004980ad54e?w=600&q=70";
+  return (
+    <div className="card-hover" style={{background:"var(--sur)",borderRadius:"var(--r)",overflow:"hidden",cursor:"pointer",border:"1px solid var(--bdr)",boxShadow:"var(--sh-xs)"}} onClick={onClick}>
+      <div style={{position:"relative",aspectRatio:"16/10",overflow:"hidden",background:"#f3f4f6"}}>
+        <img src={photo} alt="" style={{width:"100%",height:"100%",objectFit:"cover"}} loading="lazy"/>
+        <div style={{position:"absolute",top:10,left:10,display:"flex",gap:5}}>
+          {listing.featured&&<span style={{padding:"3px 9px",borderRadius:50,background:"rgba(22,163,74,0.85)",fontSize:10,fontWeight:700,color:"#fff"}}>★ Featured</span>}
+          {isNew&&<span style={{padding:"3px 9px",borderRadius:50,background:"rgba(37,99,235,0.82)",fontSize:10,fontWeight:700,color:"#fff"}}>Neu</span>}
+        </div>
+        <button onClick={e=>{e.stopPropagation();setHeartAnim(true);setTimeout(()=>setHeartAnim(false),400);onSave();}} style={{position:"absolute",top:8,right:8,width:30,height:30,borderRadius:"50%",background:"rgba(255,255,255,0.92)",border:"none",cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",color:saved?"#dc2626":"#9ca3af",fontSize:16,transition:"transform 0.2s",transform:heartAnim?"scale(1.4)":"scale(1)"}}>
+          {saved?"♥":"♡"}
+        </button>
+        {listing.photos?.length>1&&<div style={{position:"absolute",bottom:36,right:8,background:"rgba(0,0,0,0.55)",borderRadius:50,padding:"2px 8px",fontSize:10,color:"#fff",fontWeight:600,display:"flex",alignItems:"center",gap:3}}><CameraIcon size={10} color="#fff"/> {listing.photos.length}</div>}
+        <div style={{position:"absolute",bottom:0,left:0,right:0,padding:"12px",background:"linear-gradient(to top,rgba(0,0,0,0.72),transparent)"}}>
+          <div style={{fontWeight:900,fontSize:17,color:"#fff"}}>{listing.price}</div>
+          <div style={{fontSize:11,color:"rgba(255,255,255,0.8)",marginTop:1}}>{listing.brand} {listing.model} · {listing.year}</div>
+        </div>
+      </div>
+      <div style={{padding:"10px 14px"}}>
+        <div style={{display:"flex",gap:8,flexWrap:"wrap",color:"var(--txt2)",fontSize:12,marginBottom:5}}>
+          <span style={{display:"flex",alignItems:"center",gap:3}}><LocationIcon size={12} color="#9ca3af"/> {listing.city}</span>
+          <span>{listing.km?.toLocaleString()} km</span>
+          <span>{listing.fuel}</span>
+          <span>{listing.transmission}</span>
+        </div>
+        <div style={{display:"flex",gap:5,flexWrap:"wrap",marginBottom:3}}>
+          <StatusBadge status={listing.condition==="Sehr gut"?"good":listing.condition==="Gut"?"ok":"warn"} label={listing.condition}/>
+          {listing.power&&<span style={{fontSize:10,color:"var(--txt3)"}}>{listing.power}</span>}
+        </div>
+        <div style={{fontSize:10,color:"var(--txt3)",marginTop:4}}>{timeAgo(listing.createdAt,lang)}</div>
+      </div>
+    </div>
+  );
+}
+
+function PostCard({post,t,lang,applied,saved,onApply,onSave,onClick,isFirma,isWorker,isLoggedIn}) {
+  const [heartAnim,setHeartAnim] = useState(false);
+  const tCol={tender:"#d97706",subcontract:"#2563eb",worker_request:"#16a34a",proj_seek:"#7c3aed"}[post.type]||"#6b7280";
+  const tLbl={tender:"Tender",subcontract:lang==="sq"?"Nënkontraktor":"Subunternehmer",worker_request:lang==="sq"?"Kërkim Punëtori":"Arbeitnehmersuche",proj_seek:lang==="sq"?"Kërkoj Projekte":"Suche Projekte"}[post.type]||post.type;
+  const photo=(post.photos&&post.photos[0])||PH;
+  const isNew = post.createdAt && (Date.now()-post.createdAt) < 3*86400000;
+  return (
+    <div className="card-hover" style={{background:"var(--sur)",borderRadius:"var(--r)",overflow:"hidden",cursor:"pointer",border:"1px solid var(--bdr)",boxShadow:"var(--sh-xs)"}}>
+      <div style={{position:"relative",height:160,overflow:"hidden",background:"#f3f4f6"}} onClick={onClick}>
+        <img src={photo} alt="" style={{width:"100%",height:"100%",objectFit:"cover",filter:"brightness(0.75)"}} loading="lazy"/>
+        <div style={{position:"absolute",inset:0,background:"linear-gradient(to top,rgba(0,0,0,0.7) 0%,transparent 50%)",display:"flex",alignItems:"flex-end",justifyContent:"space-between",padding:"10px 12px"}}>
+          <span style={{padding:"3px 9px",borderRadius:50,background:`${tCol}30`,border:`1px solid ${tCol}80`,fontSize:10,fontWeight:700,color:"#fff"}}>{tLbl}</span>
+          {post.meisterReq&&<span style={{padding:"3px 9px",borderRadius:50,background:"rgba(22,163,74,0.75)",fontSize:10,fontWeight:700,color:"#fff"}}>Meister</span>}
+          {post.firmMeister&&post.type!=="tender"&&<span style={{padding:"3px 9px",borderRadius:50,background:"rgba(22,163,74,0.75)",fontSize:10,fontWeight:700,color:"#fff"}}>Premium</span>}
+        </div>
+        {isNew&&<div style={{position:"absolute",top:8,left:8,padding:"2px 8px",borderRadius:50,background:"rgba(37,99,235,0.85)",fontSize:9.5,fontWeight:700,color:"#fff"}}>Neu</div>}
+        <button onClick={e=>{e.stopPropagation();setHeartAnim(true);setTimeout(()=>setHeartAnim(false),400);onSave();}} style={{position:"absolute",top:8,right:8,width:28,height:28,borderRadius:"50%",background:"rgba(255,255,255,0.9)",border:"none",cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",color:saved?"#dc2626":"#9ca3af",fontSize:15,transition:"transform 0.2s",transform:heartAnim?"scale(1.35)":"scale(1)"}}>
+          {saved?"♥":"♡"}
+        </button>
+      </div>
+      <div style={{padding:"10px 12px"}} onClick={onClick}>
+        <div style={{fontWeight:700,fontSize:13,lineHeight:1.35,marginBottom:4}}>{post.title}</div>
+        <div style={{display:"flex",gap:8,flexWrap:"wrap",color:"var(--txt2)",fontSize:11.5,marginBottom:4}}>
+          <span style={{display:"flex",alignItems:"center",gap:3}}><LocationIcon size={12} color="#9ca3af"/> {post.city}</span>
+          {post.area&&<span>{post.area}</span>}
+          {post.needed&&<span>{post.needed} Pers.</span>}
+          {post.duration&&<span>{post.duration}</span>}
+        </div>
+        <div style={{display:"flex",justifyContent:"space-between",alignItems:"center"}}>
+          <span style={{fontWeight:800,fontSize:14,color:"var(--primary)"}}>{post.budget||post.rate||""}{post.profitShare?<span style={{fontSize:10,color:"var(--txt3)"}}> –{post.profitShare}%</span>:""}</span>
+          <span style={{fontSize:10,color:"var(--txt3)"}}>{post.applicants?.length||0} {t.appCount} · {timeAgo(post.createdAt,lang)}</span>
+        </div>
+      </div>
+      <div style={{padding:"0 12px 11px",display:"flex",gap:7}}>
+        {onApply&&(
+          <button onClick={e=>{e.stopPropagation();if(!applied)onApply();}} style={{flex:1,padding:"8px",borderRadius:"var(--rs)",background:applied?"#dcfce7":post.type==="subcontract"?"var(--blue)":"var(--primary)",color:applied?"var(--primary)":"#fff",border:applied?"1.5px solid #86efac":"none",fontFamily:"inherit",fontWeight:700,fontSize:11.5,cursor:"pointer",transition:"all 0.18s"}}>
+            {applied?`✓ ${lang==="sq"?"Aplikuar":"Beworben"}`:post.type==="subcontract"?t.accept:t.apply}
+          </button>
+        )}
+        <Btn ghost sm onClick={e=>{e.stopPropagation();onClick();}}>{t.view}</Btn>
+      </div>
+    </div>
+  );
+}
+
+function JobSeekCard({post,t,lang,saved,onSave,isFirma,onClick}) {
+  const [heartAnim,setHeartAnim] = useState(false);
+  const isNew = post.createdAt && (Date.now()-post.createdAt) < 3*86400000;
+  return (
+    <div className="card-hover" style={{background:"var(--sur)",borderRadius:"var(--r)",overflow:"hidden",cursor:"pointer",border:"1px solid var(--bdr)",boxShadow:"var(--sh-xs)"}} onClick={onClick}>
+      {/* HEADER with silhouette — NO photo */}
+      <div style={{padding:"16px 14px 10px",background:"linear-gradient(135deg,#f0fdf4,#dcfce7)",borderBottom:"1px solid #bbf7d0",position:"relative"}}>
+        <div style={{display:"flex",alignItems:"center",gap:12}}>
+          <WorkerAvatar size={52} color="#16a34a"/>
+          <div style={{flex:1,minWidth:0}}>
+            <div style={{fontWeight:700,fontSize:14,marginBottom:1}}>{post.name}</div>
+            <div style={{fontSize:12,color:"var(--primary)",fontWeight:600}}>{post.profession}</div>
+            <div style={{fontSize:10,color:"var(--txt3)",marginTop:2}}>{timeAgo(post.createdAt,lang)}</div>
+          </div>
+        </div>
+        {/* BADGES */}
+        <div style={{display:"flex",gap:5,flexWrap:"wrap",marginTop:8}}>
+          {post.available==="Sofort"&&<span style={{padding:"2px 8px",borderRadius:50,background:"#dcfce7",border:"1px solid #86efac",fontSize:9.5,fontWeight:700,color:"#15803d"}}>Sofort</span>}
+          {isNew&&<Badge type="new"/>}
+          {post.visa===VISAS[0]&&<Badge type="verified"/>}
+        </div>
+        <button onClick={e=>{e.stopPropagation();setHeartAnim(true);setTimeout(()=>setHeartAnim(false),400);onSave();}} style={{position:"absolute",top:10,right:10,width:28,height:28,borderRadius:"50%",background:"rgba(255,255,255,0.9)",border:"none",cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",color:saved?"#dc2626":"#9ca3af",fontSize:15,transition:"transform 0.2s",transform:heartAnim?"scale(1.35)":"scale(1)"}}>
+          {saved?"♥":"♡"}
+        </button>
+      </div>
+      <div style={{padding:"10px 14px"}}>
+        <div style={{display:"flex",gap:5,flexWrap:"wrap",marginBottom:6}}>
+          <Chip><LocationIcon size={10} color="#9ca3af"/> {post.city}</Chip>
+          <Chip green>{post.rate}</Chip>
+          <Chip>{post.exp}</Chip>
+        </div>
+        <div style={{fontSize:10,color:"var(--txt3)",marginBottom:post.desc?6:0,lineHeight:1.4,display:"flex",alignItems:"center",gap:4}}>
+          <span>🪪</span><span style={{overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{post.visa}</span>
+        </div>
+        {post.desc&&<p style={{fontSize:11.5,color:"var(--txt2)",lineHeight:1.5,marginBottom:8,overflow:"hidden",display:"-webkit-box",WebkitLineClamp:2,WebkitBoxOrient:"vertical"}}>{post.desc}</p>}
+        {isFirma&&<Btn primary style={{width:"100%",padding:"8px",fontSize:12}} onClick={e=>{e.stopPropagation();onClick();}}>{t.contact}</Btn>}
+      </div>
+    </div>
+  );
+}
+
+function ProjSeekCard({post,t,lang,saved,onSave,onClick}) {
+  const [heartAnim,setHeartAnim] = useState(false);
+  const isNew = post.createdAt && (Date.now()-post.createdAt) < 3*86400000;
+  return (
+    <div className="card-hover" style={{background:"var(--sur)",borderRadius:"var(--r)",overflow:"hidden",cursor:"pointer",border:"1px solid var(--bdr)",boxShadow:"var(--sh-xs)"}} onClick={onClick}>
+      {/* HEADER with company logo — NO background photo */}
+      <div style={{padding:"16px 14px 10px",background:"linear-gradient(135deg,#f0fdf4,#dcfce7)",borderBottom:"1px solid #bbf7d0",position:"relative"}}>
+        <div style={{display:"flex",alignItems:"center",gap:12}}>
+          <CompanyLogo name={post.firmName} size={52} logo={post.firmLogo||null}/>
+          <div style={{flex:1,minWidth:0}}>
+            <div style={{fontWeight:700,fontSize:14,marginBottom:1,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{post.firmName}</div>
+            <div style={{fontSize:12,color:"var(--primary)",fontWeight:600}}>{post.category}</div>
+            <div style={{fontSize:10,color:"var(--txt3)",marginTop:2}}>{timeAgo(post.createdAt,lang)}</div>
+          </div>
+        </div>
+        <div style={{display:"flex",gap:5,flexWrap:"wrap",marginTop:8}}>
+          {post.firmMeister&&<Badge type="meister"/>}
+          {isNew&&<Badge type="new"/>}
+        </div>
+        <button onClick={e=>{e.stopPropagation();setHeartAnim(true);setTimeout(()=>setHeartAnim(false),400);onSave();}} style={{position:"absolute",top:10,right:10,width:28,height:28,borderRadius:"50%",background:"rgba(255,255,255,0.9)",border:"none",cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",color:saved?"#dc2626":"#9ca3af",fontSize:15,transition:"transform 0.2s",transform:heartAnim?"scale(1.35)":"scale(1)"}}>
+          {saved?"♥":"♡"}
+        </button>
+      </div>
+      <div style={{padding:"10px 14px"}}>
+        <div style={{display:"flex",gap:5,flexWrap:"wrap",marginBottom:6}}>
+          <Chip><LocationIcon size={10} color="#9ca3af"/> {post.city}</Chip>
+          <Chip green>{post.workers} Pers.</Chip>
+          {post.workRadius&&<Chip>{post.workRadius} km</Chip>}
+          {post.rate&&<Chip>{post.rate}</Chip>}
+        </div>
+        {post.desc&&<p style={{fontSize:11.5,color:"var(--txt2)",lineHeight:1.5,marginBottom:8,overflow:"hidden",display:"-webkit-box",WebkitLineClamp:2,WebkitBoxOrient:"vertical"}}>{post.desc}</p>}
+        <Btn ghost style={{width:"100%",padding:"7px",fontSize:11.5}} onClick={e=>{e.stopPropagation();onClick();}}>{t.contact}</Btn>
+      </div>
+    </div>
+  );
+}
+
+/* ══════════════ MODALS ══════════════ */
+function ViewPostModal({post,onClose,t,lang,applied,saved,onApply,onSave,isFirma,isLoggedIn,onAcceptSub}) {
+  const [photoIdx,setPhotoIdx] = useState(0);
+  const photos=(post.photos&&post.photos.length>0)?post.photos:[PH];
+  if(!post) return null;
+  return (
+    <Modal onClose={onClose} fullscreen>
+      {/* PHOTO */}
+      <div style={{position:"relative",background:"#000",aspectRatio:"16/9",maxHeight:260,overflow:"hidden",margin:"-20px -20px 0"}}>
+        <img src={photos[photoIdx]} alt="" style={{width:"100%",height:"100%",objectFit:"cover",filter:"brightness(0.65)"}}/>
+        {photos.length>1&&(
+          <>
+            <button onClick={()=>setPhotoIdx((photoIdx-1+photos.length)%photos.length)} style={{position:"absolute",left:8,top:"50%",transform:"translateY(-50%)",width:30,height:30,borderRadius:"50%",background:"rgba(0,0,0,0.5)",border:"none",cursor:"pointer",color:"#fff",fontSize:16,display:"flex",alignItems:"center",justifyContent:"center"}}>‹</button>
+            <button onClick={()=>setPhotoIdx((photoIdx+1)%photos.length)} style={{position:"absolute",right:8,top:"50%",transform:"translateY(-50%)",width:30,height:30,borderRadius:"50%",background:"rgba(0,0,0,0.5)",border:"none",cursor:"pointer",color:"#fff",fontSize:16,display:"flex",alignItems:"center",justifyContent:"center"}}>›</button>
+          </>
+        )}
+        <div style={{position:"absolute",inset:0,background:"linear-gradient(to top,rgba(0,0,0,0.75),transparent)",display:"flex",alignItems:"flex-end",padding:"12px 16px"}}>
+          <h2 style={{color:"#fff",fontWeight:800,fontSize:15,lineHeight:1.3,textShadow:"0 2px 8px rgba(0,0,0,0.5)"}}>{post.title}</h2>
+        </div>
+        {post.firmMeister&&<div style={{position:"absolute",top:10,left:10,padding:"2px 9px",borderRadius:50,background:"rgba(22,163,74,0.8)",fontSize:9,fontWeight:700,color:"#fff"}}>Meisterbetrieb</div>}
+      </div>
+
+      {/* INFO GRID */}
+      <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(100px,1fr))",gap:7,marginTop:14,marginBottom:12}}>
+        {[["📍",lang==="sq"?"Qyteti":"Stadt",post.city],post.area&&["📐",t.area,post.area],(post.budget||post.rate)&&["💶",t.budget,post.budget||post.rate],post.needed&&["👷",t.needed,`${post.needed}p.`],post.duration&&["⏱",t.duration,post.duration],post.profitShare&&["💹","Komision",`${post.profitShare}%`],post.start&&["📅",t.start,post.start],post.deadline&&["⏰",t.deadline,post.deadline]].filter(Boolean).map(([ic,lbl,val])=>(
+          <div key={lbl} style={{background:"var(--bg)",borderRadius:"var(--rs)",padding:"8px 10px",border:"1px solid var(--bdr)"}}>
+            <div style={{fontSize:14,marginBottom:2}}>{ic}</div>
+            <div style={{fontSize:8.5,color:"var(--txt3)",fontWeight:600,textTransform:"uppercase",letterSpacing:"0.07em",marginBottom:2}}>{lbl}</div>
+            <div style={{fontWeight:700,fontSize:11}}>{val}</div>
+          </div>
+        ))}
+      </div>
+
+      {post.firmName&&post.type!=="tender"&&(
+        <div style={{display:"flex",alignItems:"center",gap:10,padding:"10px 12px",background:"var(--bg)",borderRadius:"var(--rs)",marginBottom:12,border:"1px solid var(--bdr)"}}>
+          <div style={{width:32,height:32,borderRadius:8,background:"#dcfce7",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}><BriefIcon size={16} color="#16a34a"/></div>
+          <div><div style={{fontWeight:700,fontSize:12.5}}>{post.firmName}</div>{post.firmMeister&&<span style={{fontSize:9.5,color:"var(--primary)",fontWeight:700}}>Meisterbetrieb</span>}</div>
+        </div>
+      )}
+
+      {post.desc&&<div style={{marginBottom:12}}><h4 style={{fontWeight:700,fontSize:13,marginBottom:6}}>{t.description}</h4><p style={{fontSize:12.5,color:"var(--txt2)",lineHeight:1.7}}>{post.desc}</p></div>}
+      {post.requirements&&<div style={{marginBottom:12}}><h4 style={{fontWeight:700,fontSize:13,marginBottom:6}}>{t.requirements}</h4><ul style={{listStyle:"none",display:"flex",flexDirection:"column",gap:4}}>{post.requirements.split("\n").filter(Boolean).map(r=><li key={r} style={{fontSize:12,display:"flex",gap:6,color:"var(--txt)"}}><span style={{color:"var(--primary)",fontWeight:700,flexShrink:0}}>✓</span>{r}</li>)}</ul></div>}
+      {post.conditions&&<div style={{marginBottom:12,padding:"11px 13px",background:"#eff6ff",borderRadius:"var(--rs)",border:"1px solid #bfdbfe"}}><h4 style={{fontWeight:700,fontSize:12,color:"var(--blue)",marginBottom:6}}>{t.conditions}</h4><ul style={{listStyle:"none",display:"flex",flexDirection:"column",gap:3}}>{post.conditions.split("\n").filter(Boolean).map(c=><li key={c} style={{fontSize:11.5,display:"flex",gap:5}}><span style={{color:"var(--blue)",flexShrink:0}}>•</span><span style={{color:"var(--txt2)"}}>{c}</span></li>)}</ul></div>}
+
+      {/* CONTACT */}
+      {post.contact&&(
+        <div style={{marginBottom:12}}>
+          <h4 style={{fontWeight:700,fontSize:13,marginBottom:8}}>Kontakt</h4>
+          {isLoggedIn?(
+            <a href={`tel:${post.contact}`} style={{display:"flex",alignItems:"center",gap:10,padding:"11px 14px",borderRadius:"var(--rs)",background:"#f0fdf4",border:"1px solid #86efac",textDecoration:"none"}}>
+              <PhoneIcon size={16} color="#16a34a"/>
+              <span style={{fontWeight:600,fontSize:13,color:"var(--primary)"}}>{post.contact}</span>
+            </a>
+          ):(
+            <div style={{position:"relative"}}>
+              <div style={{filter:"blur(5px)",padding:"11px 14px",borderRadius:"var(--rs)",background:"#f0fdf4",border:"1px solid #86efac",fontSize:13,fontWeight:600,color:"var(--primary)",pointerEvents:"none"}}>+49 176 *** ****</div>
+              <div style={{position:"absolute",inset:0,display:"flex",alignItems:"center",justifyContent:"center",gap:8}}>
+                <LockIcon size={14} color="#16a34a"/>
+                <span style={{fontSize:11,fontWeight:600,color:"var(--txt2)"}}>{t.loginToContact}</span>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      <div style={{display:"flex",gap:8}}>
+        {post.type==="subcontract"&&isFirma&&!applied&&<BF primary onClick={onAcceptSub}>{t.accept}</BF>}
+        {post.type!=="subcontract"&&!applied&&<BF primary onClick={()=>{onApply();onClose();}}>{t.apply}</BF>}
+        {applied&&<div style={{flex:1,padding:"12px",borderRadius:"var(--rs)",background:"#dcfce7",border:"1px solid #86efac",textAlign:"center",fontWeight:700,fontSize:13,color:"var(--primary)"}}>✓ {lang==="sq"?"Aplikuar":"Beworben"}</div>}
+        <button onClick={onSave} style={{width:42,height:42,borderRadius:"var(--rs)",background:"var(--bg)",border:"1.5px solid var(--bdr)",fontSize:16,cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0,color:saved?"#dc2626":"#9ca3af"}}>
+          {saved?"♥":"♡"}
+        </button>
+      </div>
+    </Modal>
+  );
+}
+
+function TenderModal({post,onClose,t,lang,applied,saved,onApply,onSave,isLoggedIn}) {
+  const photos=(post.photos&&post.photos.length>0)?post.photos:[PH];
+  const [photoIdx,setPhotoIdx]=useState(0);
+  return (
+    <Modal onClose={onClose} fullscreen>
+      <div style={{position:"relative",background:"#000",aspectRatio:"16/9",maxHeight:240,overflow:"hidden",margin:"-20px -20px 0"}}>
+        <img src={photos[photoIdx]} alt="" style={{width:"100%",height:"100%",objectFit:"cover",filter:"brightness(0.6)"}}/>
+        <div style={{position:"absolute",top:10,left:10,padding:"2px 9px",borderRadius:50,background:"rgba(217,119,6,0.85)",fontSize:9,fontWeight:700,color:"#fff"}}>Tender / Auftrag · Meisterbetrieb</div>
+        <div style={{position:"absolute",inset:0,background:"linear-gradient(to top,rgba(0,0,0,0.75),transparent)",display:"flex",alignItems:"flex-end",padding:"12px 16px"}}>
+          <h2 style={{color:"#fff",fontWeight:800,fontSize:14,lineHeight:1.3}}>{post.title}</h2>
+        </div>
+      </div>
+      <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(100px,1fr))",gap:7,marginTop:14,marginBottom:12}}>
+        {[["📍","Stadt",post.city],["📐","Fläche",post.area],["💶","Budget",post.budget],["⏱","Laufzeit",post.duration],["📅","Start",post.start],["⏰","Abgabe",post.deadline]].filter(([,,v])=>v).map(([ic,lbl,val])=>(
+          <div key={lbl} style={{background:"var(--bg)",borderRadius:"var(--rs)",padding:"8px 10px",border:"1px solid var(--bdr)"}}>
+            <div style={{fontSize:13,marginBottom:2}}>{ic}</div>
+            <div style={{fontSize:8.5,color:"var(--txt3)",fontWeight:600,textTransform:"uppercase",letterSpacing:"0.07em",marginBottom:2}}>{lbl}</div>
+            <div style={{fontWeight:700,fontSize:11}}>{val}</div>
+          </div>
+        ))}
+      </div>
+      {post.details&&(
+        <div style={{background:"#fffbeb",border:"1px solid #fde68a",borderRadius:"var(--rs)",padding:"12px 14px",marginBottom:12}}>
+          <div style={{fontWeight:700,fontSize:12,color:"var(--amber)",marginBottom:8}}>Projektdetails</div>
+          {[[lang==="sq"?"Objekti":"Objekt",post.details.object],[lang==="sq"?"Certifikata":"Zertifikat",post.details.certRequired],["Kontakt",post.details.contact]].filter(([,v])=>v).map(([k,v])=>(
+            <div key={k} style={{display:"flex",justifyContent:"space-between",fontSize:11.5,marginBottom:5}}><span style={{color:"var(--txt2)"}}>{k}:</span><span style={{fontWeight:700}}>{v}</span></div>
+          ))}
+        </div>
+      )}
+      {post.desc&&<div style={{marginBottom:12}}><h4 style={{fontWeight:700,fontSize:13,marginBottom:6}}>{t.description}</h4><p style={{fontSize:12.5,color:"var(--txt2)",lineHeight:1.7}}>{post.desc}</p></div>}
+      {post.requirements&&<div style={{marginBottom:14}}><h4 style={{fontWeight:700,fontSize:13,marginBottom:6}}>{t.requirements}</h4><ul style={{listStyle:"none",display:"flex",flexDirection:"column",gap:4}}>{post.requirements.split("\n").filter(Boolean).map(r=><li key={r} style={{fontSize:12,display:"flex",gap:6}}><span style={{color:"var(--primary)",fontWeight:700,flexShrink:0}}>✓</span><span style={{color:"var(--txt)"}}>{r}</span></li>)}</ul></div>}
+      <div style={{display:"flex",gap:8}}>
+        {!applied?<BF primary onClick={()=>{if(!isLoggedIn){toast(t.loginToContact,"info");return;}onApply();onClose();}}>{t.apply}</BF>:<div style={{flex:1,padding:"12px",borderRadius:"var(--rs)",background:"#dcfce7",border:"1px solid #86efac",textAlign:"center",fontWeight:700,fontSize:13,color:"var(--primary)"}}>✓ {lang==="sq"?"Aplikuar":"Beworben"}</div>}
+        <button onClick={onSave} style={{width:42,height:42,borderRadius:"var(--rs)",background:"var(--bg)",border:"1.5px solid var(--bdr)",fontSize:16,cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",color:saved?"#dc2626":"#9ca3af"}}>{saved?"♥":"♡"}</button>
+      </div>
+    </Modal>
+  );
+}
+
+function JobSeekModal({post,onClose,t,lang,isFirma,isLoggedIn}) {
+  const toast=useToast();
+  const {nav}=useApp();
+  const photos=(post.photos&&post.photos.length>0)?post.photos:[PH];
+  return (
+    <Modal onClose={onClose}>
+      <div style={{height:120,margin:"-20px -20px 0",overflow:"hidden",borderRadius:"var(--rl) var(--rl) 0 0"}}>
+        <img src={photos[0]} alt="" style={{width:"100%",height:"100%",objectFit:"cover",filter:"brightness(0.65)"}}/>
+      </div>
+      <div style={{display:"flex",alignItems:"center",gap:12,marginTop:14,marginBottom:12}}>
+        <div style={{width:46,height:46,borderRadius:"50%",background:"linear-gradient(135deg,#16a34a,#15803d)",display:"flex",alignItems:"center",justifyContent:"center",fontWeight:700,fontSize:18,color:"#fff",border:"3px solid #fff",boxShadow:"var(--sh-xs)",flexShrink:0}}>{(post.name||"?")[0]}</div>
+        <div>
+          <div style={{fontWeight:800,fontSize:15}}>{post.name}</div>
+          <div style={{fontSize:12.5,color:"var(--primary)",fontWeight:600,marginTop:1}}>{post.profession}</div>
+        </div>
+      </div>
+      <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:7,marginBottom:12}}>
+        {[["📍",t.city,post.city],["⏱",t.experience,post.exp],["💶","€/Std.",post.rate],["🟢",t.availability,post.available],["🏠",t.housing,post.housing],["🪪",t.visa,post.visa]].map(([ic,lbl,val])=>(
+          <div key={lbl} style={{background:"var(--bg)",borderRadius:"var(--rs)",padding:"8px 10px",border:"1px solid var(--bdr)"}}>
+            <div style={{fontSize:13,marginBottom:2}}>{ic}</div>
+            <div style={{fontSize:8.5,color:"var(--txt3)",fontWeight:600,textTransform:"uppercase",letterSpacing:"0.06em",marginBottom:2}}>{lbl}</div>
+            <div style={{fontWeight:700,fontSize:11,lineHeight:1.3}}>{val||"—"}</div>
+          </div>
+        ))}
+      </div>
+      {post.desc&&<div style={{marginBottom:12}}><h4 style={{fontWeight:700,fontSize:13,marginBottom:6}}>{t.description}</h4><p style={{fontSize:12.5,color:"var(--txt2)",lineHeight:1.7}}>{post.desc}</p></div>}
+      {isFirma&&(
+        isLoggedIn?(
+          <BF primary onClick={()=>{toast(`✓ Kontakti: ${post.contact||post.email}`);onClose();}}>
+            {t.contact}: {post.contact||post.email}
+          </BF>
+        ):(
+          <div style={{position:"relative"}}>
+            <BF primary onClick={()=>{nav("auth");onClose();}}>{t.loginToContact}</BF>
+          </div>
+        )
+      )}
+    </Modal>
+  );
+}
+
+function AccSubModal({post,onClose,t,lang,onAccept}) {
+  const [ok,setOk]=useState(false);
+  if(!post) return null;
+  return (
+    <Modal onClose={onClose} title={t.accept}>
+      <IB blue>{t.subInfo}</IB>
+      <div style={{background:"var(--bg)",border:"1px solid var(--bdr)",borderRadius:"var(--r)",padding:"13px",marginBottom:13}}>
+        <div style={{fontWeight:700,fontSize:13,marginBottom:9}}>{post.title}</div>
+        {[["💶",t.budget,post.budget],["💹","Komision",`${post.profitShare}%`],["💰",lang==="sq"?"Fitimi juaj":"Ihr Gewinn",`${100-(post.profitShare||20)}%`],["⏱",t.duration,post.duration],["📅",t.start,post.start],["⏰",t.deadline,post.deadline]].filter(([,,v])=>v).map(([ic,lbl,val])=>(
+          <div key={lbl} style={{display:"flex",justifyContent:"space-between",fontSize:12,paddingBottom:5,borderBottom:"1px solid var(--bdr)",marginBottom:5}}><span style={{color:"var(--txt2)"}}>{ic} {lbl}</span><span style={{fontWeight:700}}>{val}</span></div>
+        ))}
+      </div>
+      {post.conditions&&<div style={{background:"#eff6ff",border:"1px solid #bfdbfe",borderRadius:"var(--rs)",padding:"10px 13px",marginBottom:12}}><div style={{fontWeight:700,fontSize:12,color:"var(--blue)",marginBottom:6}}>{t.conditions}:</div><ul style={{listStyle:"none",display:"flex",flexDirection:"column",gap:4}}>{post.conditions.split("\n").filter(Boolean).map(c=><li key={c} style={{fontSize:11.5,display:"flex",gap:5}}><span style={{color:"var(--blue)"}}>•</span><span style={{color:"var(--txt2)"}}>{c}</span></li>)}</ul></div>}
+      <CK label={lang==="sq"?"Pranoj të gjitha kushtet":"Ich akzeptiere alle Bedingungen"} v={ok} set={setOk}/>
+      <div style={{display:"flex",gap:10}}>
+        <Btn ghost style={{flex:1,padding:12}} onClick={onClose}>{t.decline}</Btn>
+        <Btn primary style={{flex:1,padding:12,opacity:ok?1:0.4}} onClick={()=>{if(ok)onAccept(post.conditions||"");}}>{t.accept}</Btn>
+      </div>
+    </Modal>
+  );
+}
+
+/* ══════════════ POST FORMS ══════════════ */
+function PostJobSeekModal({onClose,onSubmit,t,lang,user}) {
+  const toast=useToast();
+  const [d,setD]=useState({
+    name:user?.name||"",city:user?.city||"Stuttgart",
+    profession:user?.profession||JOBS_DE[0],exp:user?.exp||"",
+    rate:`€ ${user?.rate||18}/Std.`,available:"Sofort",
+    visa:user?.visa||VISAS[0],housing:"Suche Unterkunft",
+    desc:"",contact:user?.email||"",email:user?.email||"",
+    photos:["https://images.unsplash.com/photo-1504307651254-35680f356dfd?w=800&q=75"]
+  });
+  return (
+    <Modal onClose={onClose} title={`${t.postJobSeek}`}>
+      <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10}}>
+        <FF label={`${t.fname} *`} v={d.name} set={v=>setD({...d,name:v})} ph="Vor- und Nachname"/>
+        <SS label={t.city} v={d.city} set={v=>setD({...d,city:v})} opts={CITIES}/>
+      </div>
+      <SS label={`${t.profession} *`} v={d.profession} set={v=>setD({...d,profession:v})} opts={JOBS_DE}/>
+      <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10}}>
+        <FF label={t.experience} v={d.exp} set={v=>setD({...d,exp:v})} ph="5 Jahre"/>
+        <FF label="€/Std." v={d.rate} set={v=>setD({...d,rate:v})} ph="€ 18/Std."/>
+      </div>
+      <SS label={t.visa} v={d.visa} set={v=>setD({...d,visa:v})} opts={VISAS}/>
+      <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10}}>
+        <SS label={t.housing} v={d.housing} set={v=>setD({...d,housing:v})} opts={["Suche Unterkunft","Habe Unterkunft","Egal"]}/>
+        <SS label={t.availability} v={d.available} set={v=>setD({...d,available:v})} opts={["Sofort","1 Woche","2 Wochen","1 Monat"]}/>
+      </div>
+      <TAr label={t.description} v={d.desc} set={v=>setD({...d,desc:v})} ph="Beschreibe deine Erfahrung..." rows={3}/>
+      <FF label={`Kontakt *`} v={d.contact} set={v=>setD({...d,contact:v})} ph="+49 176 ..."/>
+      <BF primary onClick={()=>{
+        if(!d.name||!d.profession||!d.contact){toast(t.fillAll,"error");return;}
+        onSubmit({
+          ...d,
+          title:`${lang==="sq"?"Kërkoj Punë":"Suche Arbeit"}: ${d.profession} – ${d.city}`,
+        });
+        toast(t.postedOk);
+      }}>{t.submit}</BF>
+    </Modal>
+  );
+}
+
+function PostProjSeekModal({onClose,onSubmit,t,lang,user}) {
+  const toast=useToast();
+  const [d,setD]=useState({
+    city:user?.city||"Stuttgart",category:user?.job||JOBS_DE[0],
+    workers:user?.workers||"",workRadius:user?.workRadius||100,
+    rate:`€ ${user?.rate||45}/Std.`,desc:"",
+    contact:user?.email||"",email:user?.email||"",
+    photos:["https://images.unsplash.com/photo-1504917595217-d4dc5ebe6122?w=800&q=75"]
+  });
+  return (
+    <Modal onClose={onClose} title={t.postProjSeek}>
+      <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10}}>
+        <SS label={t.city} v={d.city} set={v=>setD({...d,city:v})} opts={CITIES}/>
+        <SS label={t.category} v={d.category} set={v=>setD({...d,category:v})} opts={JOBS_DE}/>
+      </div>
+      <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10}}>
+        <FF label={lang==="sq"?"Punëtorë":"Mitarbeiter"} type="number" v={d.workers} set={v=>setD({...d,workers:v})} ph="z.B. 12"/>
+        <FF label="€/Std." v={d.rate} set={v=>setD({...d,rate:v})} ph="€ 45/Std."/>
+      </div>
+      <div style={{marginBottom:14}}>
+        <label style={LS.lbl}>{t.radius}: <span style={{color:"var(--primary)",fontWeight:700}}>{d.workRadius} km</span></label>
+        <input type="range" min={20} max={500} value={d.workRadius} onChange={e=>setD({...d,workRadius:+e.target.value})} style={{width:"100%"}}/>
+      </div>
+      <TAr label={t.description} v={d.desc} set={v=>setD({...d,desc:v})} ph="Beschreibe deine Firma..." rows={3}/>
+      <FF label="Kontakt *" v={d.contact} set={v=>setD({...d,contact:v})} ph="+49 ..."/>
+      <BF primary onClick={()=>{
+        if(!d.contact){toast(t.fillAll,"error");return;}
+        onSubmit({
+          ...d,
+          firmName:user?.name,firmMeister:user?.meister,
+          title:`${lang==="sq"?"Kërkoj Projekte":"Suche Projekte"}: ${d.category} – ${d.city}`,
+        });
+        toast(t.postedOk);
+      }}>{t.submit}</BF>
+    </Modal>
+  );
+}
+
+function PostImmoModal({onClose,onSubmit,t,lang}) {
+  const toast=useToast();
+  const [d,setD]=useState({
+    title:"",subtype:IMMO_TYPES[0],city:"Stuttgart",price:"",
+    area:"",rooms:"",floor:"",furnished:false,heating:"",
+    parking:false,availableFrom:"",desc:"",contact:"",email:"",
+    photos:[],
+  });
+  const [previews,setPreviews]=useState([]);
+
+  const handlePhotos=e=>{
+    const files=Array.from(e.target.files).slice(0,10);
+    const readers=files.map(f=>new Promise(res=>{const r=new FileReader();r.onload=ev=>res(ev.target.result);r.readAsDataURL(f);}));
+    Promise.all(readers).then(urls=>{
+      setPreviews(p=>[...p,...urls].slice(0,10));
+      setD(prev=>({...prev,photos:[...prev.photos,...urls].slice(0,10)}));
+    });
+  };
+
+  return (
+    <Modal onClose={onClose} title={t.postImmoSell}>
+      <FF label={`${lang==="sq"?"Titulli":"Titel"} *`} v={d.title} set={v=>setD({...d,title:v})} ph="z.B. 3-Zimmer-Wohnung Berlin"/>
+      <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10}}>
+        <SS label={t.immoType} v={d.subtype} set={v=>setD({...d,subtype:v})} opts={IMMO_TYPES}/>
+        <SS label={t.city} v={d.city} set={v=>setD({...d,city:v})} opts={CITIES}/>
+      </div>
+      <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10}}>
+        <FF label={`${t.price} *`} v={d.price} set={v=>setD({...d,price:v})} ph="€ 1.200/Monat"/>
+        <FF label={t.area} v={d.area} set={v=>setD({...d,area:v})} ph="65 m²"/>
+      </div>
+      <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10}}>
+        <FF label={t.rooms} type="number" v={d.rooms} set={v=>setD({...d,rooms:+v})} ph="3"/>
+        <FF label={t.floor} v={d.floor} set={v=>setD({...d,floor:v})} ph="2. OG"/>
+      </div>
+      <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10}}>
+        <FF label={t.heatingType} v={d.heating} set={v=>setD({...d,heating:v})} ph="Gasheizung"/>
+        <FF label={t.availableFrom} v={d.availableFrom} set={v=>setD({...d,availableFrom:v})} ph="01.05.2025"/>
+      </div>
+      <div style={{display:"flex",gap:16,marginBottom:12}}>
+        <CK label={lang==="sq"?"Mobiluar":"Möbliert"} v={d.furnished} set={v=>setD({...d,furnished:v})}/>
+        <CK label={lang==="sq"?"Parking":"Stellplatz"} v={d.parking} set={v=>setD({...d,parking:v})}/>
+      </div>
+
+      {/* PHOTO UPLOAD */}
+      <div style={{marginBottom:14}}>
+        <label style={LS.lbl}>{t.photos} (max 10)</label>
+        <label style={{display:"block",border:"2px dashed var(--bdr2)",borderRadius:"var(--rs)",padding:"14px",textAlign:"center",cursor:"pointer",background:"var(--bg)"}}>
+          <CameraIcon size={24} color="#9ca3af" style={{margin:"0 auto 6px"}}/>
+          <div style={{fontSize:12,fontWeight:600,color:"var(--txt2)"}}>{t.addPhotos}</div>
+          <input type="file" accept="image/*" multiple style={{display:"none"}} onChange={handlePhotos}/>
+        </label>
+        {previews.length>0&&(
+          <div style={{display:"flex",gap:6,flexWrap:"wrap",marginTop:8}}>
+            {previews.map((p,i)=>(
+              <div key={i} style={{position:"relative",width:64,height:48,borderRadius:6,overflow:"hidden",border:`2px solid ${i===0?"var(--primary)":"var(--bdr)"}`}}>
+                <img src={p} style={{width:"100%",height:"100%",objectFit:"cover"}}/>
+                {i===0&&<div style={{position:"absolute",bottom:0,left:0,right:0,background:"rgba(22,163,74,0.8)",fontSize:8,fontWeight:700,color:"#fff",textAlign:"center",padding:"1px"}}>{t.coverPhoto}</div>}
+                <button onClick={()=>{setPreviews(p=>p.filter((_,j)=>j!==i));setD(prev=>({...prev,photos:prev.photos.filter((_,j)=>j!==i)}));}} style={{position:"absolute",top:1,right:1,width:14,height:14,borderRadius:"50%",background:"rgba(0,0,0,0.6)",border:"none",cursor:"pointer",color:"#fff",fontSize:9,display:"flex",alignItems:"center",justifyContent:"center"}}>×</button>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      <TAr label={t.description} v={d.desc} set={v=>setD({...d,desc:v})} ph="Beschreibe die Immobilie..." rows={3}/>
+      <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10}}>
+        <FF label={`Telefon *`} v={d.contact} set={v=>setD({...d,contact:v})} ph="+49 176 ..."/>
+        <FF label="Email" type="email" v={d.email} set={v=>setD({...d,email:v})} ph="email@gmail.de"/>
+      </div>
+      <BF primary onClick={()=>{
+        if(!d.title||!d.price||!d.contact){toast(t.fillAll,"error");return;}
+        const photos=d.photos.length>0?d.photos:["https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?w=800&q=75"];
+        onSubmit({...d,photos});
+        toast(t.postedOk);
+      }}>{t.submit}</BF>
+    </Modal>
+  );
+}
+
+function PostAutoModal({onClose,onSubmit,t,lang}) {
+  const toast=useToast();
+  const [d,setD]=useState({
+    brand:"BMW",model:"",year:2022,km:"",price:"",
+    fuel:"Diesel",transmission:"Automatik",condition:"Gut",color:"",
+    doors:4,power:"",firstReg:"",city:"Stuttgart",desc:"",
+    contact:"",email:"",photos:[],
+  });
+  const [previews,setPreviews]=useState([]);
+
+  const handlePhotos=e=>{
+    const files=Array.from(e.target.files).slice(0,10);
+    const readers=files.map(f=>new Promise(res=>{const r=new FileReader();r.onload=ev=>res(ev.target.result);r.readAsDataURL(f);}));
+    Promise.all(readers).then(urls=>{
+      setPreviews(p=>[...p,...urls].slice(0,10));
+      setD(prev=>({...prev,photos:[...prev.photos,...urls].slice(0,10)}));
+    });
+  };
+
+  return (
+    <Modal onClose={onClose} title={t.postAutoSell}>
+      <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10}}>
+        <SS label={t.brand} v={d.brand} set={v=>setD({...d,brand:v})} opts={CAR_BRANDS}/>
+        <FF label={`${t.model} *`} v={d.model} set={v=>setD({...d,model:v})} ph="320d xDrive"/>
+      </div>
+      <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:10}}>
+        <FF label={t.year} type="number" v={d.year} set={v=>setD({...d,year:+v})} ph="2022"/>
+        <FF label={t.km} type="number" v={d.km} set={v=>setD({...d,km:+v})} ph="45000"/>
+        <FF label={`${t.price} *`} v={d.price} set={v=>setD({...d,price:v})} ph="€ 28.500"/>
+      </div>
+      <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10}}>
+        <SS label={t.fuel} v={d.fuel} set={v=>setD({...d,fuel:v})} opts={FUELS}/>
+        <SS label={t.transmission} v={d.transmission} set={v=>setD({...d,transmission:v})} opts={TRANSMISSIONS}/>
+      </div>
+      <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10}}>
+        <SS label={t.condition} v={d.condition} set={v=>setD({...d,condition:v})} opts={CONDITIONS}/>
+        <FF label={t.color} v={d.color} set={v=>setD({...d,color:v})} ph="Schwarz"/>
+      </div>
+      <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10}}>
+        <FF label={t.power} v={d.power} set={v=>setD({...d,power:v})} ph="140 kW / 190 PS"/>
+        <FF label={t.firstReg} v={d.firstReg} set={v=>setD({...d,firstReg:v})} ph="03/2021"/>
+      </div>
+      <SS label={t.city} v={d.city} set={v=>setD({...d,city:v})} opts={CITIES}/>
+
+      {/* PHOTO UPLOAD */}
+      <div style={{marginBottom:14}}>
+        <label style={LS.lbl}>{t.photos} (max 10)</label>
+        <label style={{display:"block",border:"2px dashed var(--bdr2)",borderRadius:"var(--rs)",padding:"14px",textAlign:"center",cursor:"pointer",background:"var(--bg)"}}>
+          <CameraIcon size={24} color="#9ca3af" style={{margin:"0 auto 6px"}}/>
+          <div style={{fontSize:12,fontWeight:600,color:"var(--txt2)"}}>{t.addPhotos}</div>
+          <input type="file" accept="image/*" multiple style={{display:"none"}} onChange={handlePhotos}/>
+        </label>
+        {previews.length>0&&(
+          <div style={{display:"flex",gap:6,flexWrap:"wrap",marginTop:8}}>
+            {previews.map((p,i)=>(
+              <div key={i} style={{position:"relative",width:64,height:48,borderRadius:6,overflow:"hidden",border:`2px solid ${i===0?"var(--primary)":"var(--bdr)"}`}}>
+                <img src={p} style={{width:"100%",height:"100%",objectFit:"cover"}}/>
+                {i===0&&<div style={{position:"absolute",bottom:0,left:0,right:0,background:"rgba(22,163,74,0.8)",fontSize:8,fontWeight:700,color:"#fff",textAlign:"center",padding:"1px"}}>{t.coverPhoto}</div>}
+                <button onClick={()=>{setPreviews(p=>p.filter((_,j)=>j!==i));setD(prev=>({...prev,photos:prev.photos.filter((_,j)=>j!==i)}));}} style={{position:"absolute",top:1,right:1,width:14,height:14,borderRadius:"50%",background:"rgba(0,0,0,0.6)",border:"none",cursor:"pointer",color:"#fff",fontSize:9,display:"flex",alignItems:"center",justifyContent:"center"}}>×</button>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      <TAr label={t.description} v={d.desc} set={v=>setD({...d,desc:v})} ph="Fahrzeugbeschreibung..." rows={3}/>
+      <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10}}>
+        <FF label={`Telefon *`} v={d.contact} set={v=>setD({...d,contact:v})} ph="+49 176 ..."/>
+        <FF label="Email" type="email" v={d.email} set={v=>setD({...d,email:v})} ph="email@gmail.de"/>
+      </div>
+      <BF primary onClick={()=>{
+        if(!d.model||!d.price||!d.contact){toast(t.fillAll,"error");return;}
+        const photos=d.photos.length>0?d.photos:["https://images.unsplash.com/photo-1555215695-3004980ad54e?w=800&q=75"];
+        onSubmit({...d,title:`${d.brand} ${d.model} · ${d.year}`,photos});
+        toast(t.postedOk);
+      }}>{t.submit}</BF>
+    </Modal>
+  );
+}
+
+/* ══════════════ HELPERS ══════════════ */
+function MyPostsList({db,user,t,lang,onView,onNew}) {
+  const myPosts=[...db.posts,...db.listings].filter(p=>(p.userId===user?.id||p.firmId===user?.id)&&p.status!=="approved");
+  const approved=[...db.posts,...db.listings].filter(p=>(p.userId===user?.id||p.firmId===user?.id)&&p.status==="approved");
+  if(myPosts.length===0&&approved.length===0) return (
+    <div style={{textAlign:"center",padding:"44px 18px",background:"var(--sur)",borderRadius:"var(--rl)",border:"2px dashed var(--bdr)"}}>
+      <BriefIcon size={36} color="#d1d5db" style={{margin:"0 auto 12px"}}/>
+      <h3 style={{fontWeight:700,marginBottom:8}}>{lang==="sq"?"Nuk ke shpallje":"Keine Inserate"}</h3>
+      <Btn primary sm onClick={onNew}>{t.addPost}</Btn>
+    </div>
+  );
+  return (
+    <div style={{display:"flex",flexDirection:"column",gap:10}}>
+      {[...approved,...myPosts].map(p=>(
+        <Card key={p.id} p="13px 15px" style={{display:"flex",alignItems:"center",gap:11,flexWrap:"wrap"}}>
+          <div style={{flex:1,minWidth:150}}>
+            <div style={{fontWeight:700,fontSize:13}}>{p.title||`${p.brand} ${p.model}`||p.name}</div>
+            <div style={{fontSize:11,color:"var(--txt2)",marginTop:2}}>📍 {p.city} · {p.type}</div>
+          </div>
+          <StatusBadge status={p.status} label={p.status==="pending"?t.pendingLabel:p.status==="approved"?t.approvedLabel:t.rejectedLabel}/>
+          {p.type!=="immo"&&p.type!=="auto"&&<Btn ghost sm onClick={()=>onView(p)}>{t.view}</Btn>}
+        </Card>
+      ))}
+    </div>
+  );
+}
+
+/* ══════════════ ADMIN PANEL ══════════════ */
+function AdminPanel() {
+  const {db,dbSet,lang,setLang,logout,nav} = useApp();
+  const {t} = useLang();
+  const toast = useToast();
+  const [tab,setTab] = useState("pending");
+  const [modal,setModal] = useState(null);
+
+  const allItems = [...db.posts,...db.listings];
+  const pending = allItems.filter(p=>p.status==="pending");
+
+  const approve=(id,isL=false)=>{ dbSet(db=>{ const arr=isL?db.listings:db.posts; const p=arr.find(x=>x.id===id); if(p) p.status="approved"; return db; }); toast(t.approvedLabel); };
+  const reject=(id,isL=false)=>{ dbSet(db=>{ const arr=isL?db.listings:db.posts; const p=arr.find(x=>x.id===id); if(p) p.status="rejected"; return db; }); toast(t.rejectedLabel,"error"); };
+  const del=(id,isL=false)=>{ dbSet(db=>{ if(isL) db.listings=db.listings.filter(x=>x.id!==id); else db.posts=db.posts.filter(x=>x.id!==id); return db; }); toast("Gelöscht"); };
+  const toggleFeat=(id,isL=false)=>{ dbSet(db=>{ const arr=isL?db.listings:db.posts; const p=arr.find(x=>x.id===id); if(p) p.featured=!p.featured; return db; }); };
+
+  const postTender = d => {
+    dbSet(db=>{ db.posts.unshift({id:`t${Date.now()}`,type:"tender",adminPost:true,firmName:"Dupun.de Admin",...d,meisterReq:true,photos:[d.photos?.[0]||PH],applicants:[],saved:[],status:"approved",date:new Date().toLocaleDateString("de"),createdAt:Date.now()}); return db; });
+    toast(t.postedOk); setModal(null);
+  };
+
+  return (
+    <div style={{minHeight:"100vh",background:"var(--bg)"}}>
+      <header style={{height:"var(--nav-h)",padding:"0 16px",display:"flex",alignItems:"center",justifyContent:"space-between",background:"#111827",borderBottom:"1px solid #1f2937",position:"sticky",top:0,zIndex:100}}>
+        <span style={{fontWeight:900,fontSize:18,color:"#fff",letterSpacing:"-0.04em",fontFamily:"Inter,system-ui"}}>dupun<span style={{color:"#16a34a"}}>.de</span></span>
+        <span style={{fontSize:10,fontWeight:700,letterSpacing:"0.14em",color:"#16a34a",background:"rgba(22,163,74,0.15)",border:"1px solid rgba(22,163,74,0.3)",padding:"4px 12px",borderRadius:50}}>ADMIN</span>
+        <div style={{display:"flex",gap:8,alignItems:"center"}}>
+          <LangSw lang={lang} setLang={setLang} dark/>
+          <button onClick={()=>{nav("home");}} style={{background:"none",border:"1px solid #374151",color:"#9ca3af",padding:"5px 12px",borderRadius:50,cursor:"pointer",fontFamily:"inherit",fontWeight:600,fontSize:11}}>← App</button>
+          <button onClick={logout} style={{background:"none",border:"1px solid #374151",color:"#9ca3af",padding:"5px 12px",borderRadius:50,cursor:"pointer",fontFamily:"inherit",fontWeight:600,fontSize:11}}>{t.logout}</button>
+        </div>
+      </header>
+
+      <div style={{maxWidth:960,margin:"0 auto",padding:"18px 14px"}}>
+        {/* STATS */}
+        <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(120px,1fr))",gap:9,marginBottom:20}}>
+          {[["Firmen",db.users.filter(u=>u.type==="firma").length],["Arbeitnehmer",db.users.filter(u=>u.type==="worker").length],["Pending",pending.length],["Immobilien",db.listings.filter(l=>l.type==="immo").length],["Autos",db.listings.filter(l=>l.type==="auto").length],["Posts",db.posts.length]].map(([lbl,v])=>(
+            <Card key={lbl} p="13px 14px">
+              <div style={{fontWeight:900,fontSize:22,color:"var(--primary)",marginBottom:2}}>{v}</div>
+              <div style={{fontSize:10,fontWeight:600,color:"var(--txt2)"}}>{lbl}</div>
+            </Card>
+          ))}
+        </div>
+
+        {/* TABS */}
+        <div style={{display:"flex",gap:6,marginBottom:16,overflowX:"auto",scrollbarWidth:"none"}}>
+          {[["pending","Pending"],["tenders","Tender"],["posts","Alle Posts"],["immo","Immobilien"],["auto","Autos"],["users","Nutzer"]].map(([k,l])=>(
+            <button key={k} onClick={()=>setTab(k)} style={{padding:"6px 14px",borderRadius:50,border:`1.5px solid ${tab===k?"var(--primary)":"var(--bdr)"}`,background:tab===k?"var(--primary)":"var(--sur)",color:tab===k?"#fff":"var(--txt2)",fontSize:12,fontWeight:600,cursor:"pointer",fontFamily:"inherit",whiteSpace:"nowrap",flexShrink:0}}>{l}</button>
+          ))}
+        </div>
+
+        {tab==="pending"&&(
+          <>
+            <Btn primary sm onClick={()=>setModal({type:"tender"})} style={{marginBottom:12}}>+ Tender hinzufügen</Btn>
+            <div style={{display:"flex",flexDirection:"column",gap:8}}>
+              {pending.length===0?<Nil t={t}/>:pending.map(p=>{
+                const isL=p.type==="immo"||p.type==="auto";
+                return(
+                  <Card key={p.id} p="12px 14px" style={{display:"flex",gap:11,alignItems:"center",flexWrap:"wrap"}}>
+                    <div style={{flex:1,minWidth:150}}>
+                      <div style={{fontWeight:700,fontSize:12.5}}>{p.title||`${p.brand} ${p.model}`||p.name}</div>
+                      <div style={{fontSize:11,color:"var(--txt2)",marginTop:2}}>📍 {p.city} · {p.type} · {p.date}</div>
+                    </div>
+                    <div style={{display:"flex",gap:6,flexShrink:0}}>
+                      <button onClick={()=>approve(p.id,isL)} style={{padding:"5px 11px",borderRadius:50,border:"1px solid #86efac",background:"#dcfce7",color:"var(--primary)",cursor:"pointer",fontFamily:"inherit",fontWeight:700,fontSize:11}}>✓ {t.approvedLabel}</button>
+                      <button onClick={()=>reject(p.id,isL)} style={{padding:"5px 11px",borderRadius:50,border:"1px solid #fecaca",background:"#fee2e2",color:"var(--red)",cursor:"pointer",fontFamily:"inherit",fontWeight:700,fontSize:11}}>✕ {t.rejectedLabel}</button>
+                      <button onClick={()=>del(p.id,isL)} style={{padding:"5px 9px",borderRadius:50,border:"1px solid var(--bdr)",background:"transparent",color:"var(--txt3)",cursor:"pointer",fontFamily:"inherit",fontSize:11}}>🗑</button>
+                    </div>
+                  </Card>
+                );
+              })}
+            </div>
+          </>
+        )}
+
+        {tab==="tenders"&&(
+          <>
+            <Btn primary sm onClick={()=>setModal({type:"tender"})} style={{marginBottom:12}}>+ Tender</Btn>
+            <div style={{display:"flex",flexDirection:"column",gap:8}}>
+              {db.posts.filter(p=>p.type==="tender").map(p=>(
+                <Card key={p.id} p="12px 14px" style={{display:"flex",gap:11,alignItems:"center",flexWrap:"wrap"}}>
+                  <div style={{width:50,height:38,borderRadius:6,overflow:"hidden",flexShrink:0}}>
+                    <img src={p.photos?.[0]||PH} alt="" style={{width:"100%",height:"100%",objectFit:"cover"}}/>
+                  </div>
+                  <div style={{flex:1,minWidth:130}}>
+                    <div style={{fontWeight:700,fontSize:12.5}}>{p.title}</div>
+                    <div style={{fontSize:11,color:"var(--txt2)",marginTop:1}}>📍 {p.city} · 💶 {p.budget} · 👤 {p.applicants?.length||0}</div>
+                  </div>
+                  <div style={{display:"flex",gap:5}}>
+                    <button onClick={()=>toggleFeat(p.id)} style={{padding:"4px 9px",borderRadius:50,border:`1px solid ${p.featured?"#86efac":"var(--bdr)"}`,background:p.featured?"#dcfce7":"transparent",color:p.featured?"var(--primary)":"var(--txt3)",cursor:"pointer",fontFamily:"inherit",fontSize:10,fontWeight:700}}>★</button>
+                    <button onClick={()=>del(p.id)} style={{padding:"4px 9px",borderRadius:50,border:"1px solid #fecaca",background:"#fee2e2",color:"var(--red)",cursor:"pointer",fontFamily:"inherit",fontSize:10,fontWeight:700}}>🗑</button>
+                  </div>
+                </Card>
+              ))}
+            </div>
+          </>
+        )}
+
+        {tab==="posts"&&(
+          <div style={{display:"flex",flexDirection:"column",gap:8}}>
+            {db.posts.map(p=>(
+              <Card key={p.id} p="11px 14px" style={{display:"flex",gap:11,alignItems:"center",flexWrap:"wrap"}}>
+                <div style={{flex:1,minWidth:130}}>
+                  <div style={{fontWeight:700,fontSize:12.5}}>{p.title||p.name}</div>
+                  <div style={{fontSize:11,color:"var(--txt2)",marginTop:1}}>📍 {p.city} · {p.type} · {p.applicants?.length||0} Bew.</div>
+                </div>
+                <div style={{display:"flex",gap:5}}>
+                  <StatusBadge status={p.status} label={p.status}/>
+                  {p.status==="pending"&&<><button onClick={()=>approve(p.id)} style={{padding:"3px 8px",borderRadius:50,border:"1px solid #86efac",background:"#dcfce7",color:"var(--primary)",cursor:"pointer",fontFamily:"inherit",fontWeight:700,fontSize:10}}>✓</button><button onClick={()=>reject(p.id)} style={{padding:"3px 8px",borderRadius:50,border:"1px solid #fecaca",background:"#fee2e2",color:"var(--red)",cursor:"pointer",fontFamily:"inherit",fontWeight:700,fontSize:10}}>✕</button></>}
+                  <button onClick={()=>toggleFeat(p.id)} style={{padding:"3px 8px",borderRadius:50,border:`1px solid ${p.featured?"#86efac":"var(--bdr)"}`,background:p.featured?"#dcfce7":"transparent",color:p.featured?"var(--primary)":"var(--txt3)",cursor:"pointer",fontFamily:"inherit",fontSize:10,fontWeight:700}}>★</button>
+                  <button onClick={()=>del(p.id)} style={{padding:"3px 8px",borderRadius:50,border:"1px solid var(--bdr)",background:"transparent",color:"var(--txt3)",cursor:"pointer",fontFamily:"inherit",fontSize:9}}>🗑</button>
+                </div>
+              </Card>
+            ))}
+          </div>
+        )}
+
+        {(tab==="immo"||tab==="auto")&&(
+          <div style={{display:"flex",flexDirection:"column",gap:8}}>
+            {db.listings.filter(l=>l.type===tab).map(l=>(
+              <Card key={l.id} p="11px 14px" style={{display:"flex",gap:11,alignItems:"center",flexWrap:"wrap"}}>
+                <div style={{width:50,height:38,borderRadius:6,overflow:"hidden",flexShrink:0}}>
+                  <img src={l.photos?.[0]||PH} alt="" style={{width:"100%",height:"100%",objectFit:"cover"}}/>
+                </div>
+                <div style={{flex:1,minWidth:120}}>
+                  <div style={{fontWeight:700,fontSize:12.5}}>{l.title||`${l.brand} ${l.model}`}</div>
+                  <div style={{fontSize:11,color:"var(--txt2)",marginTop:1}}>📍 {l.city} · {l.price}</div>
+                </div>
+                <div style={{display:"flex",gap:5}}>
+                  <StatusBadge status={l.status} label={l.status}/>
+                  {l.status==="pending"&&<><button onClick={()=>approve(l.id,true)} style={{padding:"3px 8px",borderRadius:50,border:"1px solid #86efac",background:"#dcfce7",color:"var(--primary)",cursor:"pointer",fontFamily:"inherit",fontWeight:700,fontSize:10}}>✓</button><button onClick={()=>reject(l.id,true)} style={{padding:"3px 8px",borderRadius:50,border:"1px solid #fecaca",background:"#fee2e2",color:"var(--red)",cursor:"pointer",fontFamily:"inherit",fontWeight:700,fontSize:10}}>✕</button></>}
+                  <button onClick={()=>toggleFeat(l.id,true)} style={{padding:"3px 8px",borderRadius:50,border:`1px solid ${l.featured?"#86efac":"var(--bdr)"}`,background:l.featured?"#dcfce7":"transparent",color:l.featured?"var(--primary)":"var(--txt3)",cursor:"pointer",fontFamily:"inherit",fontSize:10,fontWeight:700}}>★</button>
+                  <button onClick={()=>del(l.id,true)} style={{padding:"3px 8px",borderRadius:50,border:"1px solid var(--bdr)",background:"transparent",color:"var(--txt3)",cursor:"pointer",fontFamily:"inherit",fontSize:9}}>🗑</button>
+                </div>
+              </Card>
+            ))}
+          </div>
+        )}
+
+        {tab==="users"&&(
+          <div style={{display:"flex",flexDirection:"column",gap:8}}>
+            {db.users.filter(u=>u.type!=="admin").map(u=>(
+              <Card key={u.id} p="11px 14px" style={{display:"flex",gap:11,alignItems:"center",flexWrap:"wrap"}}>
+                <div style={{width:32,height:32,borderRadius:"50%",background:u.type==="firma"?"var(--primary)":"var(--blue)",display:"flex",alignItems:"center",justifyContent:"center",fontWeight:700,color:"#fff",fontSize:13,flexShrink:0}}>{u.name?.[0]||"?"}</div>
+                <div style={{flex:1,minWidth:130}}>
+                  <div style={{fontWeight:700,fontSize:13}}>{u.name}</div>
+                  <div style={{fontSize:11,color:"var(--txt2)",marginTop:1}}>{u.email} · {u.city}</div>
+                </div>
+                <div style={{display:"flex",gap:5}}>
+                  <StatusBadge status={u.type==="firma"?"good":"ok"} label={u.type}/>
+                  {u.meister&&<StatusBadge status="good" label="Meister"/>}
+                  <span style={{fontSize:11,color:"var(--txt3)"}}>{u.plan}</span>
+                </div>
+              </Card>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* POST TENDER FORM */}
+      {modal?.type==="tender"&&(
+        <AdminTenderModal onClose={()=>setModal(null)} onSubmit={postTender} t={t} lang={lang}/>
+      )}
+    </div>
+  );
+}
+
+function AdminTenderModal({onClose,onSubmit,t,lang}) {
+  const toast=useToast();
+  const [d,setD]=useState({title:"",city:"Stuttgart",category:JOBS_DE[0],area:"",budget:"",duration:"",start:"",deadline:"",desc:"",requirements:""});
+  return (
+    <Modal onClose={onClose} title="+ Tender / Auftrag">
+      <FF label="Titel *" v={d.title} set={v=>setD({...d,title:v})} ph="Tender: Fassadensanierung ..."/>
+      <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10}}>
+        <SS label={t.city} v={d.city} set={v=>setD({...d,city:v})} opts={CITIES}/>
+        <SS label={t.category} v={d.category} set={v=>setD({...d,category:v})} opts={JOBS_DE}/>
+      </div>
+      <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10}}>
+        <FF label={t.area} v={d.area} set={v=>setD({...d,area:v})} ph="620 m²"/>
+        <FF label={t.budget} v={d.budget} set={v=>setD({...d,budget:v})} ph="€ 148.000"/>
+      </div>
+      <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10}}>
+        <FF label={t.duration} v={d.duration} set={v=>setD({...d,duration:v})} ph="10 Wochen"/>
+        <FF label={t.start} v={d.start} set={v=>setD({...d,start:v})} ph="01.05.2025"/>
+      </div>
+      <FF label={t.deadline} v={d.deadline} set={v=>setD({...d,deadline:v})} ph="28.03.2025"/>
+      <TAr label={t.description} v={d.desc} set={v=>setD({...d,desc:v})} ph="Projektbeschreibung..." rows={3}/>
+      <TAr label={t.requirements} v={d.requirements} set={v=>setD({...d,requirements:v})} ph={"Meisterbetrieb\nISO 9001\n..."} rows={3}/>
+      <BF primary onClick={()=>{
+        if(!d.title||!d.budget){toast(t.fillAll,"error");return;}
+        onSubmit(d);
+      }}>{t.submit}</BF>
+    </Modal>
+  );
+}
+
+/* ══════════════ PROFILE PAGE ══════════════ */
+function ProfilePage() {
+  const {user,nav,logout,lang} = useApp();
+  const {t} = useLang();
+  const toast = useToast();
+  return (
+    <div style={{minHeight:"100vh",background:"var(--bg)"}}>
+      <header style={{height:"var(--nav-h)",padding:"0 16px",display:"flex",alignItems:"center",gap:10,background:"#111827",position:"sticky",top:0,zIndex:100,boxShadow:"0 2px 20px rgba(0,0,0,0.3)"}}>
+        <button onClick={()=>nav("home")} style={{background:"none",border:"none",cursor:"pointer",display:"flex",alignItems:"center",gap:6,color:"#d1d5db",fontFamily:"inherit",fontSize:13,fontWeight:600}}>
+          <ArrowLeftIcon size={18} color="#9ca3af"/>{lang==="sq"?"Kthehu":"Zurück"}
+        </button>
+        <span style={{fontWeight:700,fontSize:14,color:"#f9fafb"}}>{t.myProfile}</span>
+      </header>
+      <div style={{maxWidth:520,margin:"0 auto",padding:"20px 14px 80px"}}>
+        <Card p="20px" style={{textAlign:"center",marginBottom:12}}>
+          <div style={{width:68,height:68,borderRadius:"50%",background:"linear-gradient(135deg,#16a34a,#15803d)",display:"flex",alignItems:"center",justifyContent:"center",fontWeight:700,fontSize:26,color:"#fff",margin:"0 auto 10px",overflow:"hidden",border:"3px solid var(--bdr)"}}>
+            {user?.logo?<img src={user.logo} style={{width:"100%",height:"100%",objectFit:"cover"}}/>:user?.name?.[0]?.toUpperCase()}
+          </div>
+          <div style={{fontWeight:800,fontSize:16}}>{user?.name}</div>
+          <div style={{fontSize:12,color:"var(--txt2)",marginTop:2}}>{user?.email}</div>
+          {user?.meister&&<div style={{marginTop:8,display:"inline-block",padding:"3px 10px",borderRadius:50,background:"#dcfce7",border:"1px solid #86efac",fontSize:10,fontWeight:700,color:"var(--primary)"}}>Meisterbetrieb</div>}
+        </Card>
+        <Card p="15px 17px" style={{marginBottom:12}}>
+          {(user?.type==="firma"?
+            [["Stadt",user.city],["Gewerk",user.job],["Mitarbeiter",user.workers],["Radius",`${user.workRadius} km`],["Plan",user.plan]]:
+            [["Stadt",user.city],["Beruf",user.profession],["Erfahrung",user.exp],["Aufenthaltstitel",user.visa],["Unterkunft",user.housing],["Plan",user.plan]]
+          ).map(([k,v])=>(
+            <div key={k} style={{display:"flex",justifyContent:"space-between",fontSize:12.5,paddingBottom:7,borderBottom:"1px solid var(--bdr)",marginBottom:7}}>
+              <span style={{color:"var(--txt2)",fontWeight:500}}>{k}</span>
+              <span style={{fontWeight:700,textAlign:"right",maxWidth:"55%",wordBreak:"break-word"}}>{v||"—"}</span>
+            </div>
+          ))}
+        </Card>
+        <button onClick={()=>{logout();toast(lang==="sq"?"Dole me sukses":"Erfolgreich abgemeldet");}} style={{width:"100%",padding:13,borderRadius:"var(--rs)",border:"1.5px solid #fca5a5",background:"#fee2e2",color:"var(--red)",cursor:"pointer",fontFamily:"inherit",fontWeight:700,fontSize:13}}>{t.logout}</button>
+      </div>
+    </div>
+  );
+}
+
+/* ══════════════ UI ATOMS ══════════════ */
+const LS = {
+  card:{background:"var(--sur)",borderRadius:"var(--r)",boxShadow:"var(--sh-xs)",border:"1px solid var(--bdr)"},
+  inp:{width:"100%",padding:"10px 12px",borderRadius:"var(--rs)",border:"1.5px solid var(--bdr)",background:"var(--sur)",color:"var(--txt)",fontSize:13,fontWeight:500,outline:"none",transition:"border-color 0.18s,box-shadow 0.18s",fontFamily:"inherit"},
+  lbl:{display:"block",fontSize:11,fontWeight:600,letterSpacing:"0.04em",color:"var(--txt2)",marginBottom:5},
+};
+
+function DupunLogo({dark,white}) {
+  const mainColor = white ? "#fff" : dark ? "#f9fafb" : "#111827";
+  const accentColor = white ? "rgba(255,255,255,0.65)" : "#16a34a";
+  return (
+    <div style={{display:"flex",alignItems:"center"}}>
+      <span style={{fontWeight:900,fontSize:20,color:mainColor,letterSpacing:"-0.04em",fontFamily:"Inter,system-ui",lineHeight:1}}>
+        dupun<span style={{color:accentColor}}>.de</span>
+      </span>
+    </div>
+  );
+}
+
+function UserAvatarBtn({user}) {
+  const {nav} = useApp();
+  return (
+    <button onClick={()=>nav("profile")} style={{width:34,height:34,borderRadius:"50%",background:"linear-gradient(135deg,#16a34a,#15803d)",display:"flex",alignItems:"center",justifyContent:"center",fontWeight:700,fontSize:13,color:"#fff",border:"none",cursor:"pointer",overflow:"hidden",flexShrink:0}}>
+      {user?.logo?<img src={user.logo} style={{width:"100%",height:"100%",objectFit:"cover"}}/>:user?.name?.[0]?.toUpperCase()||"U"}
+    </button>
+  );
+}
+
+function LangSw({lang,setLang,dark,onGreen}) {
+  const sqActive = lang === "sq";
+  const deActive = lang === "de";
+
+  const activeBorder = "2px solid #16a34a";
+  const inactiveBorder = dark
+    ? "2px solid #374151"
+    : onGreen
+    ? "2px solid rgba(255,255,255,0.25)"
+    : "2px solid var(--bdr)";
+
+  const btnBase = {
+    display:"block",
+    background:"none",
+    padding:0,
+    cursor:"pointer",
+    borderRadius:3,
+    lineHeight:0,
+    transition:"all 0.18s",
+    outline:"none",
+  };
+
+  return (
+    <div style={{display:"flex",flexDirection:"column",gap:3,alignItems:"center"}}>
+      {/* SQ — Official Albania flag (red + black double-headed eagle) */}
+      <button
+        onClick={()=>setLang("sq")}
+        title="Shqip"
+        style={{
+          ...btnBase,
+          border: sqActive ? activeBorder : inactiveBorder,
+          borderRadius:4,
+          opacity: sqActive ? 1 : 0.55,
+          transform: sqActive ? "scale(1.08)" : "scale(1)",
+        }}
+      >
+        <img
+          src="https://upload.wikimedia.org/wikipedia/commons/3/36/Flag_of_Albania.svg"
+          alt="Albanian"
+          width={28}
+          height={19}
+          style={{display:"block",borderRadius:2}}
+        />
+      </button>
+
+      {/* DE — Germany flag */}
+      <button
+        onClick={()=>setLang("de")}
+        title="Deutsch"
+        style={{
+          ...btnBase,
+          border: deActive ? activeBorder : inactiveBorder,
+          borderRadius:4,
+          opacity: deActive ? 1 : 0.55,
+          transform: deActive ? "scale(1.08)" : "scale(1)",
+        }}
+      >
+        <svg
+          width="28"
+          height="19"
+          viewBox="0 0 28 19"
+          style={{display:"block",borderRadius:2}}
+        >
+          <rect width="28" height="6.33"  y="0"     fill="#000000"/>
+          <rect width="28" height="6.33"  y="6.33"  fill="#DD0000"/>
+          <rect width="28" height="6.34"  y="12.66" fill="#FFCE00"/>
+        </svg>
+      </button>
+    </div>
+  );
+}
+
+function Modal({children,onClose,title,fullscreen}) {
+  useEffect(()=>{
+    const h=e=>{if(e.key==="Escape")onClose();};
+    document.addEventListener("keydown",h);
+    document.body.style.overflow="hidden";
+    return()=>{document.removeEventListener("keydown",h); document.body.style.overflow="";};
+  },[onClose]);
+
+  return (
+    <div
+      style={{position:"fixed",inset:0,zIndex:500,background:"rgba(0,0,0,0.52)",backdropFilter:"blur(5px)",display:"flex",alignItems:"flex-end",justifyContent:"center"}}
+      onClick={e=>{if(e.target===e.currentTarget)onClose();}}
+    >
+      <div style={{
+        background:"#fff",
+        borderRadius:"20px 20px 0 0",
+        width:"100%",
+        maxWidth:560,
+        /* key fix: cap to safe viewport height so nothing overflows */
+        height:"auto",
+        maxHeight:"calc(100vh - 24px)",
+        overflow:"hidden",
+        display:"flex",
+        flexDirection:"column",
+        boxShadow:"0 -8px 40px rgba(0,0,0,0.18)",
+        animation:"fadeUp 0.22s ease"
+      }}>
+        {/* ALWAYS-VISIBLE STICKY HEADER with close button */}
+        <div style={{
+          padding:"14px 18px",
+          borderBottom:"1px solid var(--bdr)",
+          display:"flex",
+          alignItems:"center",
+          justifyContent:"space-between",
+          flexShrink:0,
+          background:"#fff",
+          position:"relative",
+          zIndex:10
+        }}>
+          {/* drag handle */}
+          <div style={{width:36,height:4,borderRadius:2,background:"#d1d5db",position:"absolute",top:8,left:"50%",transform:"translateX(-50%)"}}/>
+          {title
+            ? <h3 style={{fontWeight:700,fontSize:15,marginTop:6,paddingRight:36}}>{title}</h3>
+            : <div style={{flex:1}}/>
+          }
+          {/* CLOSE button — always visible, large tap target */}
+          <button
+            onClick={onClose}
+            style={{
+              width:32,height:32,borderRadius:"50%",
+              background:"var(--bg)",border:"1.5px solid var(--bdr)",
+              cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",
+              fontSize:15,color:"var(--txt2)",fontFamily:"inherit",
+              flexShrink:0,marginLeft:"auto",marginTop:4,
+              boxShadow:"var(--sh-xs)"
+            }}
+          >✕</button>
+        </div>
+        {/* SCROLLABLE CONTENT */}
+        <div style={{padding:"16px 18px 24px",overflowY:"auto",flex:1,WebkitOverflowScrolling:"touch"}}>
+          {children}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Card({children,p,style}) {
+  return <div style={{background:"var(--sur)",borderRadius:"var(--r)",boxShadow:"var(--sh-xs)",border:"1px solid var(--bdr)",padding:p||"16px",...style}}>{children}</div>;
+}
+
+function Grid({children}) {
+  return <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(265px,1fr))",gap:12}}>{children}</div>;
+}
+
+function Nil({t}) {
+  return (
+    <div style={{gridColumn:"1/-1",textAlign:"center",padding:"48px 18px",color:"var(--txt2)",fontSize:13,background:"var(--sur)",borderRadius:"var(--rl)",border:"1.5px dashed var(--bdr)"}}>
+      <SearchIcon size={32} color="#d1d5db" style={{margin:"0 auto 12px"}}/>
+      {t.noResults}
+    </div>
+  );
+}
+
+function Btn({children,onClick,primary,ghost,sm,style}) {
+  const base={padding:sm?"6px 14px":"10px 18px",borderRadius:50,border:"none",cursor:"pointer",fontFamily:"inherit",fontWeight:600,fontSize:sm?11.5:13,transition:"all 0.18s",...style};
+  const th=primary?{background:"var(--primary)",color:"#fff"}:ghost?{background:"transparent",border:"1.5px solid var(--bdr)",color:"var(--txt)"}:{background:"#f3f4f6",color:"var(--txt)"};
+  return <button onClick={onClick} style={{...base,...th}} className="btn-press">{children}</button>;
+}
+
+function BF({children,onClick,primary}) {
+  return <button onClick={onClick} style={{width:"100%",padding:"13px",borderRadius:"var(--rs)",background:primary?"var(--primary)":"var(--txt)",color:"#fff",border:"none",cursor:"pointer",fontFamily:"inherit",fontWeight:700,fontSize:13,transition:"all 0.18s",marginTop:3}} className="btn-press">{children}</button>;
+}
+
+function BL({children,onClick}) {
+  return <button onClick={onClick} style={{background:"none",border:"none",color:"var(--blue)",cursor:"pointer",fontFamily:"inherit",fontWeight:600,fontSize:13,padding:0,textDecoration:"underline"}}>{children}</button>;
+}
+
+function Chip({children,green,blue}) {
+  return <span style={{padding:"3px 9px",borderRadius:50,background:green?"#dcfce7":blue?"#dbeafe":"var(--bg)",border:`1px solid ${green?"#86efac":blue?"#bfdbfe":"var(--bdr)"}`,fontSize:11,fontWeight:600,color:green?"var(--primary)":blue?"var(--blue)":"var(--txt2)",whiteSpace:"nowrap"}}>{children}</span>;
+}
+
+function StatusBadge({status,label}) {
+  const colors = {
+    approved:{bg:"#dcfce7",border:"#86efac",color:"#16a34a"},
+    good:{bg:"#dcfce7",border:"#86efac",color:"#16a34a"},
+    ok:{bg:"#dbeafe",border:"#bfdbfe",color:"#2563eb"},
+    pending:{bg:"#fef3c7",border:"#fde68a",color:"#d97706"},
+    warn:{bg:"#fef3c7",border:"#fde68a",color:"#d97706"},
+    rejected:{bg:"#fee2e2",border:"#fecaca",color:"#dc2626"},
+  };
+  const c=colors[status]||colors.ok;
+  return <span style={{padding:"3px 9px",borderRadius:50,background:c.bg,border:`1px solid ${c.border}`,fontSize:10,fontWeight:700,color:c.color,whiteSpace:"nowrap"}}>{label}</span>;
+}
+
+function FF({label,v,set,type="text",ph}) {
+  const [f,setF]=useState(false);
+  return (
+    <div style={{marginBottom:12}}>
+      {label&&<label style={LS.lbl}>{label}</label>}
+      <input type={type} value={v} onChange={e=>set(e.target.value)} placeholder={ph} onFocus={()=>setF(true)} onBlur={()=>setF(false)} style={{...LS.inp,borderColor:f?"var(--primary)":"var(--bdr)"}}/>
+    </div>
+  );
+}
+
+function SS({label,v,set,opts}) {
+  return (
+    <div style={{marginBottom:12}}>
+      {label&&<label style={LS.lbl}>{label}</label>}
+      <select value={v} onChange={e=>set(e.target.value)} style={{...LS.inp,cursor:"pointer"}}>
+        {opts.map(o=><option key={o}>{o}</option>)}
+      </select>
+    </div>
+  );
+}
+
+function TAr({label,v,set,ph,rows=4}) {
+  const [f,setF]=useState(false);
+  return (
+    <div style={{marginBottom:12}}>
+      {label&&<label style={LS.lbl}>{label}</label>}
+      <textarea value={v} onChange={e=>set(e.target.value)} placeholder={ph} rows={rows} onFocus={()=>setF(true)} onBlur={()=>setF(false)} style={{...LS.inp,resize:"vertical",minHeight:rows*26,borderColor:f?"var(--primary)":"var(--bdr)"}}/>
+    </div>
+  );
+}
+
+function CK({label,v,set}) {
+  return (
+    <div style={{display:"flex",alignItems:"flex-start",gap:10,marginBottom:12,cursor:"pointer"}} onClick={()=>set(!v)}>
+      <div style={{width:18,height:18,borderRadius:4,border:`2px solid ${v?"var(--primary)":"var(--bdr)"}`,background:v?"var(--primary)":"transparent",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0,marginTop:1,transition:"all 0.18s"}}>
+        {v&&<span style={{color:"#fff",fontSize:10,fontWeight:800}}>✓</span>}
+      </div>
+      <span style={{fontSize:13,fontWeight:500,lineHeight:1.45}}>{label}</span>
+    </div>
+  );
+}
+
+function Dvd({label}) {
+  return (
+    <div style={{display:"flex",alignItems:"center",gap:10,marginBottom:14}}>
+      <div style={{flex:1,height:1,background:"var(--bdr)"}}/>
+      <span style={{fontSize:11,fontWeight:600,color:"var(--txt3)",letterSpacing:"0.05em"}}>{label}</span>
+      <div style={{flex:1,height:1,background:"var(--bdr)"}}/>
+    </div>
+  );
+}
+
+function IB({children,green,blue,amber,style}) {
+  const c=green?"#16a34a":blue?"#2563eb":amber?"#d97706":"#6b7280";
+  const bg=green?"#f0fdf4":blue?"#eff6ff":amber?"#fffbeb":"#f9fafb";
+  const br=green?"#86efac":blue?"#bfdbfe":amber?"#fde68a":"#e5e7eb";
+  return <div style={{background:bg,border:`1px solid ${br}`,borderRadius:"var(--rs)",padding:"10px 12px",marginBottom:12,fontSize:12,color:c,fontWeight:600,lineHeight:1.55,...style}}>{children}</div>;
+}
+
+function SocRow({t,label}) {
+  return (
+    <div style={{display:"flex",flexDirection:"column",gap:8,marginBottom:14}}>
+      {[{ic:"G",lbl:"Google",bg:"#fff",col:"#374151",bdr:"1.5px solid var(--bdr)"},{ic:"f",lbl:"Facebook",bg:"#1877F2",col:"#fff",bdr:"none"}].map(s=>(
+        <button key={s.lbl} onClick={()=>alert(`${label||t.login} ${s.lbl} — Demo`)} style={{display:"flex",alignItems:"center",justifyContent:"center",gap:10,padding:"11px",borderRadius:"var(--rs)",background:s.bg,color:s.col,border:s.bdr,fontFamily:"inherit",fontWeight:600,fontSize:13,cursor:"pointer",width:"100%"}} onMouseEnter={e=>e.currentTarget.style.opacity=0.85} onMouseLeave={e=>e.currentTarget.style.opacity=1}>
+          <span style={{fontWeight:900,fontSize:15}}>{s.ic}</span>{label||t.login} {s.lbl}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/* ══════════════ SVG ICONS ══════════════ */
+function Ic({size=20,color="currentColor",children,style}) {
+  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={style}>{children}</svg>;
+}
+function SearchIcon({size,color,style}) { return <Ic size={size} color={color} style={style}><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></Ic>; }
+function HomeIcon({size,color}) { return <Ic size={size} color={color||"currentColor"}><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></Ic>; }
+function CarIcon({size,color}) { return <Ic size={size} color={color||"currentColor"}><rect x="1" y="3" width="15" height="13" rx="2"/><path d="M16 8h2.5L21 11v2h-5V8z"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="17.5" cy="18.5" r="2.5"/></Ic>; }
+function PersonIcon({size,color}) { return <Ic size={size} color={color||"currentColor"}><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></Ic>; }
+function BriefIcon({size,color}) { return <Ic size={size} color={color||"currentColor"}><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></Ic>; }
+function UserIcon({size,color}) { return <Ic size={size} color={color||"currentColor"}><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></Ic>; }
+function LocationIcon({size,color}) { return <Ic size={size} color={color||"currentColor"}><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></Ic>; }
+function LockIcon({size,color,style}) { return <Ic size={size} color={color||"currentColor"} style={style}><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></Ic>; }
+function CameraIcon({size,color,style}) { return <Ic size={size} color={color||"currentColor"} style={style}><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></Ic>; }
+function PhoneIcon({size,color}) { return <Ic size={size} color={color||"currentColor"}><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.15 13.1a19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 3.07 2.28l3-.03a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L7.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 21 16.92z"/></Ic>; }
+function MailIcon({size,color}) { return <Ic size={size} color={color||"currentColor"}><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></Ic>; }
+function ArrowLeftIcon({size,color}) { return <Ic size={size} color={color||"currentColor"}><path d="m15 18-6-6 6-6"/></Ic>; }
+function PassIcon({size,color}) { return <Ic size={size} color={color||"currentColor"}><rect x="2" y="3" width="20" height="18" rx="2"/><circle cx="12" cy="10" r="3"/><path d="M6 21v-1a6 6 0 0 1 12 0v1"/></Ic>; }
+function BldIcon({size,color}) { return <Ic size={size} color={color||"currentColor"}><rect x="2" y="2" width="20" height="20" rx="2"/><path d="M2 12h20M12 2v20"/></Ic>; }
+function WaIcon({size}) {
+  return <svg width={size||16} height={size||16} viewBox="0 0 24 24" fill="#16a34a"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413z"/></svg>;
+}
+
+function PayIcon({type}) {
+  const icons = {
+    bank:<svg width="28" height="20" viewBox="0 0 28 20"><rect width="28" height="20" rx="4" fill="#1f2937"/><path d="M4 6h20M4 10h20M4 14h12" stroke="#fff" strokeWidth="1.5" strokeLinecap="round"/></svg>,
+    card:(
+      <div style={{display:"flex",gap:3}}>
+        <svg width="26" height="18" viewBox="0 0 26 18" style={{borderRadius:3,border:"1px solid #e5e7eb"}}><rect width="26" height="18" fill="#fff" rx="3"/><circle cx="10" cy="9" r="4" fill="#eb001b" opacity="0.9"/><circle cx="16" cy="9" r="4" fill="#f79e1b" opacity="0.9"/></svg>
+        <svg width="26" height="18" viewBox="0 0 26 18" style={{borderRadius:3}}><rect width="26" height="18" fill="#1a1f71" rx="3"/><text x="4" y="13" fontFamily="Arial" fontWeight="bold" fontSize="8" fill="#fff">VISA</text></svg>
+      </div>
+    ),
+    paypal:<svg width="60" height="18" viewBox="0 0 60 18"><text x="0" y="14" fontFamily="Arial" fontWeight="900" fontSize="14" fill="#003087">Pay</text><text x="20" y="14" fontFamily="Arial" fontWeight="900" fontSize="14" fill="#009cde">Pal</text></svg>,
+    ria:<div style={{background:"#e31837",borderRadius:4,padding:"2px 8px",fontSize:11,fontWeight:900,color:"#fff",letterSpacing:"0.05em"}}>RIA</div>,
+    wu:<div style={{background:"#fbbb00",borderRadius:4,padding:"2px 6px",fontSize:9,fontWeight:900,color:"#000",textAlign:"center",lineHeight:1.3}}>Western<br/>Union</div>,
+  };
+  return <div style={{display:"flex",alignItems:"center"}}>{icons[type]||null}</div>;
+}
+
+
+const rootElement = document.getElementById('root');
+const root = ReactDOM.createRoot(rootElement);
+root.render(<Root />);
+  </script>
+</body>
+</html>
